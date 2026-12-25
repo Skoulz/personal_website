@@ -24,7 +24,14 @@
     })();
   </script>
 
-  <link rel="stylesheet" href="style.css">
+  <!--
+    📚 УРОК №20 — Кэш браузера и номер версии
+    Браузер запоминает CSS и JS-файлы, чтобы не качать их заново. На хостинге вроде GitHub Pages
+    это значит, что у посетителя ещё какое-то время может лежать СТАРЫЙ скрипт при уже НОВОЙ странице.
+    Тогда кнопки есть, а работать они не будут. Приписка ?v=3 делает адрес файла «новым»,
+    и браузер скачивает его заново. Поменяли файл — увеличьте номер версии (v=4, v=5…).
+  -->
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
   <main class="app">
@@ -132,7 +139,7 @@
     поэтому translations.js обязан стоять выше. Если поменять их местами, получим ошибку
     «TRANSLATIONS is not defined»: скрипт просит то, чего ещё нет.
   -->
-  <script src="translations.js"></script>
-  <script src="app.js"></script>
+  <script src="translations.js?v=3"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>
