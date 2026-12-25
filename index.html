@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<!--
+  📚 ЗАМЕТКА №1 — Общая структура
+  <!DOCTYPE html> говорит браузеру: «это современная HTML5-страница».
+  Дальше идут две части:
+    <head> — служебная информация (название вкладки, стили, шрифты). На странице её не видно.
+    <body> — всё, что видит посетитель.
+  Серые блоки вроде этого — комментарии. Браузер их игнорирует, они нужны только нам.
+-->
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <!-- Нужна, чтобы страница не выглядела «мелко» на телефоне -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QWUI — начинающий разработчик</title>
+
+  <!--
+    📚 ЗАМЕТКА №37 — Как убрана «вспышка» тёмной темы
+    Раньше тема ставилась скриптом В КОНЦЕ страницы: браузер успевал нарисовать
+    светлую страницу и только потом перекрашивал её. Теперь этот крошечный скрипт
+    стоит в <head> и выполняется ДО первой отрисовки, поэтому первый же кадр уже
+    правильного цвета. Если сохранённой темы нет, берём системную (тёмная ОС → тёмная тема).
+  -->
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("theme");
+        if (!t) t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        document.documentElement.dataset.theme = t;
+      } catch (e) { /* хранилище недоступно: останется светлая тема */ }
+    })();
+  </script>
+
+  <!--
+    📚 ЗАМЕТКА №38 — Мета-теги и значок вкладки
+    description — текст под заголовком в результатах поиска. og:* — то, как ссылка
+    выглядит при отправке в Telegram, соцсети и мессенджеры. theme-color красит
+    адресную строку на телефоне. Значок (favicon) нарисован прямо в ссылке как SVG:
+    отдельный файл не нужен. og:image и og:url добавим, когда сайт будет
+    опубликован: им нужны полные адреса (https://…).
+  -->
+  <meta name="description" content="QWUI — начинающий разработчик. Личный сайт: резюме, проекты и контакты.">
+  <meta name="theme-color" content="#1f6f5c">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="QWUI — начинающий разработчик">
+  <meta property="og:description" content="Личный сайт: резюме, проекты и контакты.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231f6f5c'/%3E%3Ctext x='32' y='45' font-size='38' font-family='Arial,sans-serif' font-weight='700' text-anchor='middle' fill='white'%3EQ%3C/text%3E%3C/svg%3E">
+
+  <!--
+    📚 ЗАМЕТКА №2 — Подключение шрифтов
+    Nunito и Comfortaa не установлены у большинства людей, поэтому их нужно
+    «подтянуть» из интернета. <link> делает именно это (Google Fonts).
+    Если интернета нет, сработают запасные шрифты из списка в CSS.
+  -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@600&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+
+  <style>
+    /*
+      📚 ЗАМЕТКА №3 — CSS-переменные и темы
+      Переменные задаются один раз и используются через var(--имя).
+      Блок :root ниже — это СВЕТЛАЯ тема. Она работает по умолчанию.
+      Всё, что относится к цвету, берётся из переменных, поэтому для новой темы
+      достаточно переопределить эти значения, а остальной CSS трогать не надо.
+    */
+    :root {
+      --bg: #f6f7f4;          /* фон страницы */
+      --bg-image: none;       /* картинка/градиент фона (нужна аниме-теме) */
+      --text: #1d2420;        /* основной текст */
+      --muted: #5d6a63;       /* приглушённый текст */
+      --accent: #1f6f5c;      /* ссылки и акценты */
+      --card: #ffffff;        /* фон карточек */
+      --border: #dde2dc;      /* цвет рамок и линий */
+      --tag-bg: #e3eee9;      /* фон тегов */
+      --tag-text: #1f6f5c;    /* текст тегов */
+      --card-radius: 10px;    /* скругление карточек */
+      --page-width: 720px;    /* ширина страницы: на телефоне и планшете узкая колонка (на ПК станет шире) */
+      --card-shadow: none;    /* тень карточек */
+      --active-bg: #fff4cc;       /* фон блока «сейчас в работе» (тёплый жёлтый) */
+      --active-border: #f0a500;   /* контур и значок этого блока */
+      --active-glow: rgba(240, 165, 0, 0.35);  /* мягкое свечение вокруг */
+      /* Свет лампочки и разделов (заметки №34 и №35). --glow — три числа R, G, B
+         без rgba(), чтобы прозрачность можно было задать в месте использования */
+      --glow: 255, 214, 140;      /* светлая тема: тёплый кремовый */
+      --glow-line: #ffe3a8;       /* рамка окошка и лампочки */
+      --glow-bg: #fff1c9;         /* фон «горящей» лампочки */
+    }
+
+    /*
+      📚 ЗАМЕТКА №4 — Как работают темы
+      JavaScript будет ставить на тег <html> атрибут data-theme="dark" (или "anime").
+      Селектор :root[data-theme="dark"] значит: «применить это, только если у корня
+      страницы такой атрибут». Такие правила стоят ниже основного :root, поэтому
+      при совпадении они ПЕРЕБИВАЮТ значения переменных. Это называется каскадом:
+      при равной «силе» побеждает правило, которое написано позже.
+    */
+    :root[data-theme="dark"] {
+      --bg: #1e1f22;          /* тёмно-серый фон */
+      --text: #ececec;        /* светлый текст, чтобы читалось на тёмном */
+      --muted: #b3b7bd;
+      --accent: #6fd8b8;
+      --card: #2b2d31;
+      --border: #3d4046;
+      --tag-bg: #35423d;
+      --tag-text: #8be5c8;
+      --active-bg: #3b3420;       /* приглушённый тёплый тон, не режет глаза в темноте */
+      --active-border: #ffb703;
+      --active-glow: rgba(255, 183, 3, 0.35);
+      --glow: 111, 216, 184;      /* тёмная тема: мятный, как акцент */
+      --glow-line: #6fd8b8;
+      --glow-bg: #2f5c50;
+      color-scheme: dark;     /* просит браузер сделать «родные» элементы (списки select) тёмными */
+    }
+
+    :root[data-theme="anime"] {
+      --bg: #ffe9f4;
+      --bg-image: linear-gradient(135deg, #ffd6ec 0%, #e3d8ff 50%, #cdeeff 100%);
+      --text: #3b2a54;
+      --muted: #735a8f;
+      --accent: #e0398a;
+      --card: rgba(255, 255, 255, 0.88);
+      --border: #ff9ccc;
+      --tag-bg: #ffe0f0;
+      --tag-text: #c2256f;
+      --card-radius: 18px;
+      --card-shadow: 4px 4px 0 #ffb3d9;   /* «мультяшная» тень без размытия */
+      --active-bg: #fff0c2;
+      --active-border: #ff9500;
+      --active-glow: rgba(255, 149, 0, 0.35);
+      --glow: 255, 105, 190;      /* аниме: розовый */
+      --glow-line: #ff9ccc;
+      --glow-bg: #ffd6ec;
+    }
+    /* Небольшое украшение только для аниме-темы: символ после заголовка h1 */
+    :root[data-theme="anime"] h1::after { content: " ✧"; color: var(--accent); }
+
+    /*
+      📚 ЗАМЕТКА №5 — Сброс отступов
+      У браузеров есть свои отступы «по умолчанию», и они разные.
+      margin: 0 убирает их, а box-sizing: border-box делает расчёт ширины
+      интуитивным: padding и рамка входят в заданную ширину блока.
+    */
+    * { box-sizing: border-box; margin: 0; }
+
+    /*
+      📚 ЗАМЕТКА №6 — Шрифты и цвет текста
+      В font-family указывается список «по приоритету»: браузер берёт первый
+      доступный шрифт, а последний (sans-serif) — страховка.
+      ⚠️ Исправлена ошибка: раньше было color: var(--bg-text), но такой переменной
+      у нас нет, и браузер молча игнорировал строку. Правильное имя — --text.
+      Урок: если стиль «не работает», сначала проверь, нет ли опечатки в имени.
+    */
+    body {
+      font-family: "Nunito", system-ui, sans-serif;
+      background-color: var(--bg);
+      background-image: var(--bg-image);
+      background-attachment: fixed;   /* фон не прокручивается вместе со страницей */
+      color: var(--text);
+      line-height: 1.6;               /* расстояние между строками */
+    }
+
+    h1, h2, h3 { font-family: "Comfortaa", "Comic Sans MS", sans-serif; }
+
+    /*
+      📚 ЗАМЕТКА №7 — Контейнер
+      .container ограничивает ширину контента и центрирует его.
+      margin: 0 auto — «сверху/снизу 0, слева/справа авто» = по центру.
+      Без него на широком мониторе текст растянулся бы на весь экран.
+    */
+    .container { max-width: var(--page-width); margin: 0 auto; padding: 0 20px; }
+
+    section { padding: 48px 0; }
+    h1 { font-size: 2.4rem; line-height: 1.15; }
+    h2 { font-size: 1.5rem; margin-bottom: 16px; }
+    p  { margin-bottom: 12px; }
+    a  { color: var(--accent); }
+    .subtitle { color: var(--muted); font-size: 1.15rem; margin-top: 8px; }
+
+    /*
+      📚 ЗАМЕТКА №39 — Аватар
+      Круглая «картинка» из буквы. border-radius: 50% превращает квадрат в круг,
+      а display: grid + place-items: center ставит букву ровно по центру.
+      Когда появится своё фото, замени <div class="avatar"> на
+      <img class="avatar" src="photo.jpg" alt="Фото QWUI"> — стиль подойдёт обоим
+      (object-fit: cover обрезает фото под круг без искажений).
+    */
+    .hero { display: flex; align-items: center; gap: 20px; }
+    .avatar {
+      flex: none; width: 96px; height: 96px; border-radius: 50%; object-fit: cover;
+      display: grid; place-items: center;
+      background: var(--accent); color: var(--card);
+      font-family: "Comfortaa", sans-serif; font-size: 2.6rem;
+      border: 3px solid var(--border); box-shadow: var(--card-shadow);
+    }
+
+    /*
+      📚 ЗАМЕТКА №8 — Шапка и flex
+      display: flex выстраивает дочерние элементы в ряд.
+      justify-content: space-between разносит группы по краям,
+      flex-wrap: wrap разрешает перенос на новую строку, если не влезает (телефон).
+    */
+    header { padding: 16px 0; border-bottom: 1px solid var(--border); }
+    .header-inner { display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: center; }
+    nav { display: flex; flex-wrap: wrap; gap: 20px; }
+    nav a { text-decoration: none; font-weight: 700; }
+
+    .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; font-size: 0.9rem; }
+    .controls label { color: var(--muted); }
+    /* Поля выбора берут цвета из переменных, поэтому тоже «меняют тему» */
+    select {
+      font: inherit;
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 8px;
+    }
+
+    /*
+      📚 ЗАМЕТКА №9 — Горизонтальная линия
+      <hr> — тег-разделитель. У него есть стили по умолчанию, поэтому мы
+      обнуляем рамку (border: 0) и рисуем свою верхнюю границу. Цвет берём из
+      --border, так что линия сама подстраивается под тему.
+    */
+    .divider { border: 0; border-top: 1px solid var(--border); margin: 0; }  /* такая же толщина, как у линии шапки */
+
+    /*
+      📚 ЗАМЕТКА №10 — Grid для карточек
+      repeat(auto-fit, minmax(220px, 1fr)) значит: «делай столько колонок,
+      сколько влезает, каждая не уже 220px». На телефоне будет 1 колонка,
+      на компьютере 2–3. Это и есть адаптивность без отдельных правил для телефонов.
+    */
+    .projects { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--card-radius);
+      box-shadow: var(--card-shadow);
+      padding: 20px;
+    }
+    .card h3 { margin-bottom: 6px; }
+    .card p { color: var(--muted); font-size: 0.95rem; }
+
+    .tag {
+      display: inline-block;
+      font-size: 0.8rem;
+      background: var(--tag-bg);
+      color: var(--tag-text);
+      padding: 2px 8px;
+      border-radius: 99px;
+      margin-right: 4px;
+    }
+
+    /*
+      📚 ЗАМЕТКА №10а — Блок «Сейчас в работе»
+      Мы не создаём отдельную карточку, а добавляем к обычной второй класс:
+      <article class="card card--active">. У элемента может быть несколько
+      классов, и тогда применяются правила от каждого. Правило .card--active
+      стоит ПОСЛЕ .card, поэтому перебивает его фон. Цвета берутся из переменных
+      --active-*, поэтому в каждой теме блок выглядит приятно и заметно.
+      Особый контур: outline рисуется ВНЕ рамки и не сдвигает соседние блоки
+      (в отличие от border, который меняет размер). outline-offset отодвигает его.
+    */
+    .card--active {
+      background: var(--active-bg);
+      border-color: var(--active-border);
+      outline: 3px solid var(--active-border);
+      outline-offset: 3px;
+    }
+    /* Значок-подпись «Сейчас в работе». Тёмный текст на жёлтом читается в любой теме */
+    .badge {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: var(--active-border);
+      color: #1d1400;
+      padding: 2px 10px;
+      border-radius: 99px;
+      margin-bottom: 10px;
+    }
+    /*
+      Пульсация привлекает взгляд. Но не у всех анимация уместна: некоторым людям
+      она вредит (укачивает). Такие люди включают в системе «уменьшить движение»,
+      а запрос prefers-reduced-motion позволяет это уважать: анимация запускается
+      только если человек НЕ просил убрать движение.
+    */
+    @keyframes pulse-glow {
+      0%   { box-shadow: 0 0 0 0 var(--active-glow); }
+      70%  { box-shadow: 0 0 0 12px rgba(0, 0, 0, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(0, 0, 0, 0); }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .card--active { animation: pulse-glow 2.2s ease-out infinite; }
+    }
+
+    /*
+      📚 ЗАМЕТКА №27 — Стили плавающей карточки
+      position: fixed + right/bottom привязывают блок к правому нижнему углу окна.
+      z-index: 50 поднимает его над остальным содержимым (чем больше число, тем «выше»).
+      width: min(320px, calc(100vw - 32px)) значит «320px, но на узком экране не шире
+      окна минус отступы»: так панель не вылезает за край телефона.
+      Правило [hidden] нужно потому, что display: flex у .ideas иначе перебил бы
+      атрибут hidden, и скрытый блок остался бы видимым. Выбирать приходится явно.
+    */
+    [hidden] { display: none !important; }
+    .ideas { position: fixed; right: 16px; bottom: 16px; z-index: 50; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+    .ideas-toggle {
+      width: 52px; height: 52px; border-radius: 50%;
+      border: 2px solid var(--border); background: var(--card);
+      font-size: 1.5rem; cursor: pointer; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+    }
+    .ideas-panel {
+      width: min(320px, calc(100vw - 32px)); max-height: 60vh; overflow-y: auto;
+      background: var(--card); color: var(--text);
+      border: 1px solid var(--border); border-radius: var(--card-radius);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25); padding: 16px;
+    }
+    .ideas-panel h2 { font-size: 1.1rem; margin-bottom: 10px; }
+
+    /*
+      📚 ЗАМЕТКА №34 — Свет от лампочки
+      Свет нарисован тенями (box-shadow): тень без смещения (0 0) расходится от
+      квадратика во все стороны. Четвёртое число — насколько тень «раздувается».
+      Слои через запятую: 1) волна, 2) яркое свечение у края, 3) дальний мягкий
+      свет, 4) обычная тень окна. Анимация начинает с нулевого света и расширяет
+      его, а волна улетает дальше и гаснет. Окно прячется атрибутом hidden, поэтому
+      при каждом открытии анимация проигрывается заново, без JavaScript.
+      Селектор [aria-expanded="true"] зажигает саму лампочку, пока окно открыто.
+    */
+    .ideas-panel {
+      border-color: var(--glow-line);
+      box-shadow:
+        0 0 0 90px rgba(var(--glow),0),
+        0 0 24px 6px rgba(var(--glow),0.45),
+        0 0 80px 30px rgba(var(--glow),0.25),
+        0 8px 24px rgba(0, 0, 0, 0.18);
+    }
+    .ideas-toggle[aria-expanded="true"] {
+      background: var(--glow-bg); border-color: var(--glow-line);
+      box-shadow: 0 0 22px 8px rgba(var(--glow),0.5);
+    }
+    @keyframes light-spread {
+      from {
+        box-shadow:
+          0 0 0 0 rgba(var(--glow),0.5),
+          0 0 0 0 rgba(var(--glow),0.65),
+          0 0 0 0 rgba(var(--glow),0.5),
+          0 8px 24px rgba(0, 0, 0, 0.25);
+      }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .ideas-panel { animation: light-spread 1s ease-out; }
+    }
+    .ideas-form { display: flex; gap: 8px; margin-bottom: 10px; }
+    .ideas-form input {
+      flex: 1; min-width: 0; font: inherit;
+      background: var(--bg); color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px;
+    }
+    .ideas-add {
+      font: inherit; font-weight: 700; cursor: pointer;
+      background: var(--accent); color: var(--card);
+      border: 0; border-radius: 8px; padding: 6px 12px;
+    }
+    .ideas-list { list-style: none; padding: 0; margin-bottom: 8px; }
+    .ideas-list li { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+    .idea-delete { background: none; border: 0; color: var(--muted); font-size: 1.2rem; line-height: 1; cursor: pointer; }
+    .idea-delete:hover { color: var(--accent); }
+    .ideas-note { color: var(--muted); font-size: 0.8rem; margin: 0; }
+
+    /*
+      📚 ЗАМЕТКА №29 — CSS Grid и media query
+      По умолчанию (телефон) .layout — сетка из ОДНОЙ колонки: блоки идут друг
+      под другом. @media (min-width: 900px) — «условное» правило: оно работает,
+      только если окно браузера не уже 900px (то есть на ПК и больших планшетах).
+      Внутри него мы переопределяем: ширину страницы (переменная --page-width),
+      две колонки по 1fr (fr — «доля свободного места», 1fr 1fr = поровну) и
+      карточки проектов в одну колонку. column-gap — расстояние между колонками.
+      align-items: start прижимает колонки к верху, чтобы короткая не растягивалась.
+      Правило стоит ПОСЛЕ .projects, иначе оно было бы перебито (см. заметку №4: при
+      равной силе побеждает написанное позже).
+    */
+    .layout { display: grid; grid-template-columns: 1fr; column-gap: 56px; align-items: start; }
+    @media (min-width: 900px) {
+      :root { --page-width: 1100px; }
+      .layout { grid-template-columns: 1fr 1fr; }
+      .projects { grid-template-columns: 1fr; }
+    }
+
+    /* Карточка проекта кликабельна: курсор-«рука», лёгкий подъём и цветная рамка при наведении */
+    .card[data-project] { cursor: pointer; }
+    @media (prefers-reduced-motion: no-preference) {
+      .card[data-project] { transition: transform 0.15s ease, border-color 0.15s ease; }
+      .card[data-project]:hover { transform: translateY(-3px); }
+    }
+    .card[data-project]:not(.card--active):hover { border-color: var(--accent); }
+    .more-btn { display: block; margin-top: 10px; padding: 0; font: inherit; font-weight: 700; color: var(--accent); background: none; border: 0; cursor: pointer; }
+    .more-btn:hover { text-decoration: underline; }
+
+    /*
+      📚 ЗАМЕТКА №31 — Окно-«мягкий квадрат»
+      Раньше окно было кругом (border-radius: 50%), и пришлось вписывать текст в
+      круг. Теперь это прямоугольник со скруглёнными углами: border-radius: 28px.
+      Чем больше число, тем мягче углы (50% дал бы круг/овал). Размер:
+      width: min(680px, 94vw) = «680px, но на телефоне не шире 94% окна».
+      max-height: 88vh не даёт окну вылезти за экран, а overflow-y: auto включает
+      прокрутку внутри окна, если текст длинный.
+      Цвет активного проекта: JS добавляет окну класс modal-circle--active (см. заметку
+      №32), а правило ниже красит фон и контур теми же переменными --active-*, что и
+      карточку. Так посетитель сразу узнаёт «тот самый» проект.
+    */
+    .project-modal { margin: auto; border: 0; padding: 0; background: transparent; max-width: none; max-height: none; overflow: visible; }
+    .project-modal::backdrop { background: rgba(0, 0, 0, 0.55); }
+    .modal-circle {
+      position: relative;
+      width: min(680px, 94vw); max-height: 88vh; overflow-y: auto;
+      padding: 44px 36px 36px;
+      border-radius: 28px;
+      background: var(--card); color: var(--text);
+      border: 3px solid var(--accent);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+    }
+    .modal-circle--active {
+      background: var(--active-bg);
+      border-color: var(--active-border);
+      box-shadow: 0 0 0 4px var(--active-glow), 0 12px 40px rgba(0, 0, 0, 0.45);
+    }
+    .modal-body h3 { font-size: 1.6rem; margin-bottom: 12px; }
+    .modal-body p { font-size: 1.05rem; margin-bottom: 16px; }
+    .modal-body .badge { margin-bottom: 12px; }
+    #modal-tags { margin-bottom: 16px; }
+    /* Отдельное поле «Подробная информация»: рамка и фон из переменных темы */
+    .modal-details { background: var(--bg); border: 1px solid var(--border); border-radius: 16px; padding: 14px 16px; margin-bottom: 16px; }
+    .modal-details h4 { font-family: "Comfortaa", "Comic Sans MS", sans-serif; font-size: 1rem; color: var(--accent); margin-bottom: 8px; }
+    .modal-details p { margin-bottom: 0; }
+    .modal-close {
+      position: absolute; top: 12px; right: 12px;
+      width: 36px; height: 36px; border-radius: 12px; line-height: 1;
+      border: 1px solid var(--border); background: var(--bg); color: var(--text);
+      font-size: 1.3rem; cursor: pointer;
+    }
+    /* «Вылет» окна: из крошечного круга в полный размер. Точку, откуда он вылетает, задаёт JS */
+    @keyframes pop-out { from { transform: scale(0.05); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+    @media (prefers-reduced-motion: no-preference) {
+      .project-modal[open] .modal-circle { animation: pop-out 0.4s cubic-bezier(0.2, 1.1, 0.4, 1); }
+      .project-modal[open]::backdrop { animation: fade-in 0.3s ease-out; }
+    }
+
+    /*
+      📚 ЗАМЕТКА №35 — Подсветка раздела после перехода по меню
+      ::after — «невидимый помощник»: CSS сам добавляет в раздел ещё один слой.
+      position: absolute + inset растягивают его вокруг содержимого, а
+      pointer-events: none пропускает клики сквозь него. Свечение появляется,
+      когда JavaScript даёт разделу класс section--glow (см. заметку №36).
+      scroll-behavior: smooth делает переход по меню плавной прокруткой.
+    */
+    section[id] { position: relative; }
+    section[id]::after {
+      content: ""; position: absolute; inset: 24px -14px; border-radius: 24px;
+      box-shadow: 0 0 28px 6px rgba(var(--glow),0.55), inset 0 0 28px rgba(var(--glow),0.35);
+      opacity: 0; pointer-events: none;
+    }
+    section.section--glow::after { opacity: 1; }
+    @keyframes section-glow { 0%, 100% { opacity: 0; } 25%, 65% { opacity: 1; } }
+    @media (prefers-reduced-motion: no-preference) {
+      html { scroll-behavior: smooth; }
+      section.section--glow::after { animation: section-glow 2.8s ease-in-out both; }
+    }
+
+    ul.contacts { list-style: none; padding: 0; }
+    ul.contacts li { margin-bottom: 8px; }
+    footer { padding: 24px 0 90px; color: var(--muted); font-size: 0.9rem; }  /* запас снизу, чтобы кнопка идей не закрывала текст */
+
+    /*
+      📚 ЗАМЕТКА №11 — :hover и :focus-visible
+      Псевдоклассы реагируют на действия: наведение мыши (:hover) и навигацию
+      клавишей Tab (:focus-visible). Второе важно для доступности: человек,
+      который не пользуется мышью, должен видеть, где он находится.
+    */
+    a:hover { text-decoration: underline; }
+    a:focus-visible, select:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  </style>
+</head>
+
+<body>
+
+  <!--
+    📚 ЗАМЕТКА №12 — Семантические теги
+    <header>, <nav>, <main>, <section>, <footer> — это не просто <div>.
+    Они подсказывают браузеру, поисковикам и экранным читалкам, что за часть
+    страницы перед ними. Выбирай тег по смыслу, а не по внешнему виду.
+  -->
+  <header>
+    <div class="container header-inner">
+      <nav>
+        <!--
+          📚 ЗАМЕТКА №13 — Якорные ссылки и data-i18n
+          href="#about" прокручивает страницу к элементу с id="about".
+          Атрибут data-i18n="nav_about" — наша собственная «метка». Это ключ,
+          по которому JavaScript найдёт нужный перевод в словаре (см. внизу).
+          Текст внутри тега — это только запасной вариант до загрузки скрипта.
+        -->
+        <a href="#about" data-i18n="nav_about">Общая информация</a>
+        <a href="#projects" data-i18n="nav_projects">Проекты</a>
+        <a href="#contacts" data-i18n="nav_contacts">Контакты</a>
+      </nav>
+
+      <!--
+        📚 ЗАМЕТКА №14 — Элементы выбора
+        <select> — выпадающий список, <option> — его пункты. value — то, что
+        «видит» программа (ru, en, lv), а текст между тегами — то, что видит
+        человек (RUS, ENG, LV). <label for="..."> связывает подпись с полем:
+        клик по подписи активирует поле, а экранные читалки правильно его озвучивают.
+      -->
+      <div class="controls">
+        <label for="lang-select" data-i18n="label_lang">Язык:</label>
+        <select id="lang-select">
+          <option value="lv">LV</option>
+          <option value="en">ENG</option>
+          <option value="ru" selected>RUS</option>
+        </select>
+
+        <label for="theme-select" data-i18n="label_theme">Тема:</label>
+        <select id="theme-select">
+          <option value="light" data-i18n="theme_light">Светлая</option>
+          <option value="dark" data-i18n="theme_dark">Тёмная</option>
+          <option value="anime" data-i18n="theme_anime">Аниме</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!--
+      📚 ЗАМЕТКА №28 — Две колонки
+      Страница теперь устроена так: .layout (контейнер-сетка) → две «колонки»
+      (.col-left и .col-right) → разделы внутри. Левая колонка: приветствие,
+      «Общая информация» и (во втором ряду) контакты. Правая: проекты.
+      HTML лишь группирует блоки, а КАК они расположатся (рядом или друг под
+      другом), решает CSS (см. заметку №29). Поэтому на телефоне колонки
+      автоматически встают одна под другой, и порядок остаётся логичным: сначала
+      «обо мне», потом проекты. Линия <hr> по-прежнему стоит между рядами на всю ширину.
+    -->
+    <div class="container layout">
+     <div class="col-left">
+
+      <!-- Главный блок. h1 — главный заголовок, на странице он должен быть один -->
+      <section class="hero">
+        <div class="avatar" role="img" aria-label="QWUI">Q</div>
+        <div>
+          <h1 data-i18n="hero_title">Привет, я — QWUI</h1>
+          <p class="subtitle" data-i18n="hero_subtitle">Разработчик-энтузиаст</p>
+        </div>
+      </section>
+
+      <section id="about">
+        <h2 data-i18n="about_title">Общая информация</h2>
+        <p data-i18n="about_text1">Сейчас работаю над своим сайтом. Сначала создам красивый сайт со всей информацией, а затем посмотрю, как его выложить в сеть.</p>
+        <p data-i18n="about_text2">Сейчас изучаю: HTML, CSS, JavaScript.</p>
+      </section>
+     </div><!-- конец левой колонки -->
+
+     <div class="col-right">
+      <section id="projects">
+        <h2 data-i18n="projects_title">Проекты</h2>
+        <!--
+          📚 ЗАМЕТКА №15 — Повторяющиеся блоки
+          Каждая карточка — копия одного шаблона. Чтобы добавить проект, скопируй
+          целый <article>...</article>, поменяй текст и дай новым data-i18n
+          уникальные ключи (например, p4_title). Потом добавь эти ключи в словарь.
+          target="_blank" открывает ссылку в новой вкладке, а rel="noopener" —
+          защита; всегда добавляй их вместе.
+        -->
+        <!--
+          📚 ЗАМЕТКА №15а — Как выбрать «активный» проект
+          Раньше класс и значок были вписаны в HTML вручную. Теперь у каждой
+          карточки есть только «имя»: data-project="p1". Какую из них подсветить,
+          решает ОДНА строка в начале скрипта: SITE_CONFIG.activeProject.
+          Новый проект: скопируй карточку, дай ей новое имя (data-project="p4")
+          и впиши его в конфиг, когда над ним начнётся работа.
+        -->
+        <div class="projects">
+          <article class="card" data-project="p1">
+            <h3 data-i18n="p1_title">1. Начало пути</h3>
+            <p data-i18n="p1_text">Эта самая страница: резюме и портфолио в одном файле.</p>
+            <span class="tag">HTML</span><span class="tag">CSS</span><span class="tag">JavaScript</span>
+            <button type="button" class="more-btn" data-i18n="more">Подробнее →</button>
+          </article>
+
+          <!-- Заглушки проектов 2 и 3 скрыты (hidden). Когда проект будет готов: заполни текст, поставь настоящую ссылку и удали слово hidden -->
+          <article class="card" data-project="p2" hidden>
+            <h3 data-i18n="p2_title">2. Следующий проект</h3>
+            <p data-i18n="p2_text">Здесь будет короткое описание.</p>
+            <span class="tag" data-i18n="p2_tags">Здесь будут языки программирования</span>
+            <p style="margin-top:10px">
+              <a href="https://github.com/" target="_blank" rel="noopener" data-i18n="p2_link">Здесь будет ссылка на GitHub</a>
+            </p>
+            <button type="button" class="more-btn" data-i18n="more">Подробнее →</button>
+          </article>
+
+          <article class="card" data-project="p3" hidden>
+            <h3 data-i18n="p3_title">3. Третий проект</h3>
+            <p data-i18n="p3_text">Здесь будет короткое описание третьего проекта.</p>
+            <span class="tag" data-i18n="p3_tags">Здесь будут языки программирования третьего проекта</span>
+            <p style="margin-top:10px">
+              <a href="https://github.com/" target="_blank" rel="noopener" data-i18n="p3_link">Здесь будет ссылка на GitHub третьего проекта</a>
+            </p>
+            <button type="button" class="more-btn" data-i18n="more">Подробнее →</button>
+          </article>
+        </div>
+      </section>
+     </div><!-- конец правой колонки -->
+
+    </div><!-- конец первого .container -->
+
+    <!--
+      📚 ЗАМЕТКА №9а — Почему линия была короткой
+      Ты правильно понял причину. Раньше <hr> лежал ВНУТРИ .container, а у него
+      max-width: 720px, поэтому линия была ровно такой же узкой, как текст.
+      Шапка же сама (<header>) занимает всю ширину, и только контент в ней
+      ограничен контейнером, поэтому её линия во всю ширину.
+      Решение: закрыть первый контейнер, поставить <hr> между контейнерами (прямо
+      в <main>, где ширины никто не ограничивает) и открыть второй контейнер.
+      Теперь линии одинаковые: на ПК они тянутся от края до края, а текст остаётся
+      узкой колонкой по центру (так его удобно читать). На телефоне колонка и так
+      занимает всю ширину, поэтому ничего не ломается.
+    -->
+    <hr class="divider">
+
+    <div class="container layout"><!-- второй ряд: контакты стоят в левой колонке, правая пустая -->
+     <div class="col-left">
+      <section id="contacts">
+        <h2 data-i18n="contacts_title">Связь со мной</h2>
+        <ul class="contacts">
+          <!--
+            Подписи («Почта:») переводим, а сами ссылки — нет: адрес почты и ник
+            одинаковы на любом языке. Поэтому data-i18n стоит только на <span>.
+            mailto: открывает почтовую программу, https:// — другой сайт.
+          -->
+          <li><span data-i18n="label_mail">Почта:</span> <a href="mailto:artjoms.sidorkins@gmail.com">artjoms.sidorkins@gmail.com</a></li>
+          <li>GitHub: <a href="https://github.com/Skoulz" target="_blank" rel="noopener">github.com/Skoulz</a></li>
+          <li>Telegram: <a href="https://t.me/QWUI2S" target="_blank" rel="noopener">@QWUI2S</a></li>
+        </ul>
+      </section>
+     </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="container">© 2026 QWUI</div>
+  </footer>
+
+  <!--
+    📚 ЗАМЕТКА №30 — Окно-кружок на <dialog>
+    <dialog> — встроенный в HTML тег для всплывающих окон. Его метод
+    showModal() даёт «бесплатно»: затемнение фона (::backdrop), закрытие по Esc,
+    запрет кликать по странице под окном и «ловушку» клавиатуры (Tab ходит только
+    внутри окна). Всё это пришлось бы писать вручную, если бы окно было обычным <div>.
+    Содержимое окна пустое: текст подставляет JavaScript при открытии (заметка №32),
+    поэтому одно окно обслуживает все проекты.
+  -->
+  <dialog id="project-modal" class="project-modal" aria-labelledby="modal-title">
+    <div class="modal-circle" id="modal-circle">
+      <button type="button" class="modal-close" id="modal-close" data-i18n-label="modal_close" aria-label="Закрыть">×</button>
+      <div class="modal-scroll">
+        <div class="modal-body">
+          <span class="badge" id="modal-badge" hidden></span>
+          <h3 id="modal-title"></h3>
+          <p id="modal-summary"></p>
+          <div class="modal-details">
+            <h4 data-i18n="details_title">Подробная информация</h4>
+            <p id="modal-text"></p>
+          </div>
+          <div id="modal-tags"></div>
+          <a id="modal-link" href="#" target="_blank" rel="noopener" hidden></a>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!--
+    📚 ЗАМЕТКА №26 — Плавающая карточка
+    position: fixed (см. CSS) «приклеивает» блок к окну: при прокрутке он остаётся
+    на месте. Внутри кнопка 💡 и скрытая панель (атрибут hidden). Кнопка — это
+    <button type="button">, а не <div>: её можно нажать с клавиатуры.
+    aria-expanded и aria-controls сообщают экранным читалкам, открыта ли панель.
+    data-i18n-placeholder и data-i18n-label работают как data-i18n, но
+    переводят атрибуты (подсказку в поле и подпись кнопки).
+  -->
+  <div class="ideas" id="ideas">
+    <div class="ideas-panel" id="ideas-panel" hidden>
+      <h2 data-i18n="ideas_title">Идеи для сайта</h2>
+      <form id="ideas-form" class="ideas-form">
+        <input id="ideas-input" type="text" maxlength="200" autocomplete="off"
+               data-i18n-placeholder="ideas_placeholder" data-i18n-label="ideas_placeholder" placeholder="Новая идея…">
+        <button type="submit" class="ideas-add" data-i18n="ideas_add">Добавить</button>
+      </form>
+      <p id="ideas-empty" class="ideas-note" data-i18n="ideas_empty">Пока пусто. Запиши первую идею!</p>
+      <ul id="ideas-list" class="ideas-list"></ul>
+      <p class="ideas-note" data-i18n="ideas_hint">Записи хранятся только в этой вкладке и пропадут после её закрытия.</p>
+    </div>
+    <button type="button" id="ideas-toggle" class="ideas-toggle" aria-expanded="false"
+            aria-controls="ideas-panel" data-i18n-label="ideas_open">💡</button>
+  </div>
+
+  <script>
+    /*
+      📚 ЗАМЕТКА №23 — Панель настроек администратора
+      Всё, что владелец сайта захочет менять, собрано здесь, в одном месте.
+      Это обычный объект JavaScript: «название настройки: значение».
+        activeProject — какой проект подсветить: "p1", "p2", "p3" или null (никакой);
+        showIdeasNote — показывать ли плавающую карточку с идеями (true / false).
+      Важно: сайт статичный, то есть сервера и базы данных у него нет. Поэтому
+      «админ» меняет значение прямо в файле и заново выкладывает сайт. Кнопку
+      «смени проект» прямо на странице делать нельзя: любой посетитель видит весь код
+      и мог бы нажать её тоже. Настоящая админ-панель с паролем требует сервера
+      (это отдельная большая тема, к ней можно вернуться позже).
+    */
+    const SITE_CONFIG = {
+      activeProject: "p1",
+      showIdeasNote: true
+    };
+
+    let currentLang = "ru";   // текущий язык; нужен, чтобы переводить динамические элементы
+    let openProjectId = null; // какой проект сейчас открыт в окне (null — окно закрыто)
+
+    /*
+      📚 ЗАМЕТКА №16 — Словарь переводов
+      Это объект JavaScript: набор пар «ключ: значение». Для каждого языка у нас
+      свой объект с одинаковыми ключами. Ключ (nav_about) совпадает с data-i18n
+      в HTML, а значение — это текст на нужном языке.
+      Правило: во всех трёх языках набор ключей должен быть одинаковым, иначе
+      где-то на странице появится слово «undefined».
+    */
+    const translations = {
+      ru: {
+        page_title: "QWUI — начинающий разработчик",
+        nav_about: "Общая информация", nav_projects: "Проекты", nav_contacts: "Контакты",
+        label_lang: "Язык:", label_theme: "Тема:",
+        theme_light: "Светлая", theme_dark: "Тёмная", theme_anime: "Аниме",
+        hero_title: "Привет, я — QWUI", hero_subtitle: "Разработчик-энтузиаст",
+        about_title: "Общая информация",
+        about_text1: "Сейчас работаю над своим сайтом. Сначала создам красивый сайт со всей информацией, а затем посмотрю, как его выложить в сеть.",
+        about_text2: "Сейчас изучаю: HTML, CSS, JavaScript.",
+        projects_title: "Проекты",
+        p1_title: "1. Начало пути", p1_text: "Эта самая страница: резюме и портфолио в одном файле.",
+        p2_title: "2. Следующий проект", p2_text: "Здесь будет короткое описание.",
+        p2_tags: "Здесь будут языки программирования", p2_link: "Здесь будет ссылка на GitHub",
+        p3_title: "3. Третий проект", p3_text: "Здесь будет короткое описание третьего проекта.",
+        p3_tags: "Здесь будут языки программирования третьего проекта", p3_link: "Здесь будет ссылка на GitHub третьего проекта",
+        contacts_title: "Связь со мной", label_mail: "Почта:",
+        badge_active: "🔨 Сейчас в работе",
+        ideas_open: "Идеи для сайта", ideas_title: "Идеи для сайта",
+        ideas_placeholder: "Новая идея…", ideas_add: "Добавить",
+        ideas_empty: "Пока пусто. Запиши первую идею!", ideas_delete: "Удалить идею",
+        ideas_hint: "Записи хранятся только в этой вкладке и пропадут после её закрытия.",
+        more: "Подробнее →", modal_close: "Закрыть", details_title: "Подробная информация",
+        p1_details: "Мой первый личный сайт. Здесь я учусь верстке на HTML и CSS, а на JavaScript сделал переключатель языков (RUS, ENG, LV), три темы оформления и карточку для записи идей. Весь сайт — один файл, поэтому его легко открыть и изменить.",
+        p2_details: "Подробное описание второго проекта появится здесь: цели, технологии и результат.",
+        p3_details: "Подробное описание третьего проекта появится здесь: цели, технологии и результат."
+      },
+      en: {
+        page_title: "QWUI — beginner developer",
+        nav_about: "General information", nav_projects: "Projects", nav_contacts: "Contacts",
+        label_lang: "Language:", label_theme: "Theme:",
+        theme_light: "Light", theme_dark: "Dark", theme_anime: "Anime",
+        hero_title: "Hi, I'm QWUI", hero_subtitle: "Enthusiast developer",
+        about_title: "General information",
+        about_text1: "I'm currently working on my own website. First I'll build a nice site with all my information, then I'll look into how to put it online.",
+        about_text2: "Currently learning: HTML, CSS, JavaScript.",
+        projects_title: "Projects",
+        p1_title: "1. The beginning", p1_text: "This very page: a résumé and portfolio in one file.",
+        p2_title: "2. Next project", p2_text: "A short description will go here.",
+        p2_tags: "Programming languages will go here", p2_link: "A GitHub link will go here",
+        p3_title: "3. Third project", p3_text: "A short description of the third project will go here.",
+        p3_tags: "Programming languages of the third project will go here", p3_link: "A GitHub link to the third project will go here",
+        contacts_title: "Contact me", label_mail: "Email:",
+        badge_active: "🔨 Working on it now",
+        ideas_open: "Ideas for the site", ideas_title: "Site ideas",
+        ideas_placeholder: "New idea…", ideas_add: "Add",
+        ideas_empty: "Nothing here yet. Write down your first idea!", ideas_delete: "Delete idea",
+        ideas_hint: "Notes are kept in this tab only and disappear when it is closed.",
+        more: "Details →", modal_close: "Close", details_title: "Detailed information",
+        p1_details: "My first personal website. Here I am learning layout with HTML and CSS, and with JavaScript I built a language switcher (RUS, ENG, LV), three visual themes and a card for jotting down ideas. The whole site is one file, so it is easy to open and edit.",
+        p2_details: "A detailed description of the second project will appear here: goals, technologies and the result.",
+        p3_details: "A detailed description of the third project will appear here: goals, technologies and the result."
+      },
+      lv: {
+        page_title: "QWUI — izstrādātājs iesācējs",
+        nav_about: "Vispārīga informācija", nav_projects: "Projekti", nav_contacts: "Kontakti",
+        label_lang: "Valoda:", label_theme: "Tēma:",
+        theme_light: "Gaiša", theme_dark: "Tumšā", theme_anime: "Anime",
+        hero_title: "Sveiki, es esmu QWUI", hero_subtitle: "Izstrādātājs entuziasts",
+        about_title: "Vispārīga informācija",
+        about_text1: "Šobrīd strādāju pie savas mājaslapas. Vispirms izveidošu skaistu mājaslapu ar visu informāciju, pēc tam apskatīšu, kā to publicēt internetā.",
+        about_text2: "Šobrīd mācos: HTML, CSS, JavaScript.",
+        projects_title: "Projekti",
+        p1_title: "1. Ceļa sākums", p1_text: "Tieši šī lapa: CV un portfolio vienā failā.",
+        p2_title: "2. Nākamais projekts", p2_text: "Šeit būs īss apraksts.",
+        p2_tags: "Šeit būs programmēšanas valodas", p2_link: "Šeit būs saite uz GitHub",
+        p3_title: "3. Trešais projekts", p3_text: "Šeit būs īss trešā projekta apraksts.",
+        p3_tags: "Šeit būs trešā projekta programmēšanas valodas", p3_link: "Šeit būs saite uz trešā projekta GitHub",
+        contacts_title: "Sazinies ar mani", label_mail: "E-pasts:",
+        badge_active: "🔨 Šobrīd strādāju pie tā",
+        ideas_open: "Idejas mājaslapai", ideas_title: "Idejas mājaslapai",
+        ideas_placeholder: "Jauna ideja…", ideas_add: "Pievienot",
+        ideas_empty: "Pagaidām tukšs. Pieraksti pirmo ideju!", ideas_delete: "Dzēst ideju",
+        ideas_hint: "Piezīmes tiek glabātas tikai šajā cilnē un pazūd, to aizverot.",
+        more: "Sīkāk →", modal_close: "Aizvērt", details_title: "Detalizēta informācija",
+        p1_details: "Mana pirmā personīgā mājaslapa. Šeit apgūstu veidošanu ar HTML un CSS, bet ar JavaScript izveidoju valodu pārslēgu (RUS, ENG, LV), trīs noformējuma tēmas un kartīti ideju pierakstīšanai. Visa lapa ir viens fails, tāpēc to viegli atvērt un mainīt.",
+        p2_details: "Šeit parādīsies otrā projekta detalizēts apraksts: mērķi, tehnoloģijas un rezultāts.",
+        p3_details: "Šeit parādīsies trešā projekta detalizēts apraksts: mērķi, tehnoloģijas un rezultāts."
+      }
+    };
+
+    /*
+      📚 ЗАМЕТКА №17 — Запоминание выбора (localStorage)
+      localStorage — маленькое хранилище в браузере: данные остаются после
+      закрытия вкладки. Мы сохраняем туда язык и тему, чтобы при следующем
+      заходе страница открылась так же.
+      try/catch — «попробуй, а если ошибка — не падай». Браузер может запретить
+      хранилище (например, в приватном режиме), и сайт всё равно должен работать.
+    */
+    function saveSetting(key, value) {
+      try { localStorage.setItem(key, value); } catch (e) { /* ничего страшного */ }
+    }
+    function loadSetting(key, fallback) {
+      try { return localStorage.getItem(key) || fallback; } catch (e) { return fallback; }
+    }
+
+    /*
+      📚 ЗАМЕТКА №18 — Функция смены языка
+      1. querySelectorAll('[data-i18n]') находит ВСЕ элементы с такой меткой.
+      2. forEach перебирает их по одному.
+      3. el.dataset.i18n читает значение метки (например, "nav_about").
+      4. dict[ключ] достаёт перевод из словаря, а textContent вставляет его в тег.
+      Благодаря этому не нужно писать отдельные страницы для каждого языка.
+    */
+    function setLanguage(lang) {
+      const dict = translations[lang];
+      if (!dict) return;                          // защита от неизвестного языка
+      currentLang = lang;
+      document.documentElement.lang = lang;       // сообщаем браузеру язык страницы
+      document.title = dict.page_title;           // название вкладки
+      document.querySelectorAll("[data-i18n]").forEach(function (el) {
+        el.textContent = dict[el.dataset.i18n];
+      });
+      /* Тексты «внутри атрибутов» (подсказка в поле и подпись для экранных читалок)
+         переводятся так же, только пишем не в textContent, а в нужный атрибут. */
+      document.querySelectorAll("[data-i18n-placeholder]").forEach(function (el) {
+        el.placeholder = dict[el.dataset.i18nPlaceholder];
+      });
+      document.querySelectorAll("[data-i18n-label]").forEach(function (el) {
+        el.setAttribute("aria-label", dict[el.dataset.i18nLabel]);
+      });
+      if (openProjectId) fillProjectModal();      // если окно проекта открыто, перевести и его
+      renderIdeas();                              // список идей тоже перевести (кнопки «удалить»)
+      saveSetting("lang", lang);
+    }
+
+    /*
+      📚 ЗАМЕТКА №19 — Функция смены темы
+      Мы лишь меняем атрибут data-theme на <html>. Весь внешний вид поменяют
+      CSS-переменные из заметок №3 и №4. JavaScript здесь не красит ничего сам.
+      Так логика (JS) и оформление (CSS) остаются отдельно, и код легче читать.
+    */
+    function setTheme(theme) {
+      document.documentElement.dataset.theme = theme;
+      saveSetting("theme", theme);
+    }
+
+    /*
+      📚 ЗАМЕТКА №24 — Подсветка проекта из настроек
+      Скрипт делает то, что раньше мы делали руками: снимает старую отметку,
+      находит карточку по data-project, добавляет ей класс card--active и
+      создаёт (createElement) значок. У значка есть data-i18n, поэтому
+      setLanguage переведёт его вместе со всеми остальными текстами.
+      Если в конфиге null или ошибочное имя, ничего не подсветится, и сайт не сломается.
+    */
+    function markActiveProject(id) {
+      document.querySelectorAll(".card--active").forEach(function (el) { el.classList.remove("card--active"); });
+      document.querySelectorAll(".card .badge").forEach(function (el) { el.remove(); });   // только значки в карточках: значок в окне проекта (#modal-badge) трогать нельзя
+      if (!id) return;
+      const card = document.querySelector('[data-project="' + id + '"]');
+      if (!card) return;
+      card.classList.add("card--active");
+      const badge = document.createElement("span");
+      badge.className = "badge";
+      badge.dataset.i18n = "badge_active";
+      card.prepend(badge);                        // вставляем значок первым внутри карточки
+    }
+
+    /*
+      📚 ЗАМЕТКА №25 — Карточка идей и sessionStorage
+      sessionStorage похож на localStorage (заметка №17), но живёт только пока
+      открыта ЭТА вкладка: закрыл вкладку, и записи исчезли. Это ровно то, что
+      нужно для временных заметок. Хранилище у каждого посетителя своё и
+      находится в его браузере, поэтому твои идеи никто другой не увидит.
+      Хранить можно только строки, поэтому список превращаем в строку через
+      JSON.stringify, а читаем обратно через JSON.parse.
+      Безопасность: текст идеи вставляем через textContent, а не innerHTML. Так
+      браузер покажет введённое как обычный текст, и вредоносный код в нём не выполнится.
+    */
+    const ideasBox = document.getElementById("ideas");
+    const ideasToggle = document.getElementById("ideas-toggle");
+    const ideasPanel = document.getElementById("ideas-panel");
+    const ideasForm = document.getElementById("ideas-form");
+    const ideasInput = document.getElementById("ideas-input");
+    const ideasList = document.getElementById("ideas-list");
+    const ideasEmpty = document.getElementById("ideas-empty");
+
+    function loadIdeas() {
+      try {
+        const list = JSON.parse(sessionStorage.getItem("ideas") || "[]");
+        return Array.isArray(list) ? list : [];
+      } catch (e) { return []; }
+    }
+    function saveIdeas() {
+      try { sessionStorage.setItem("ideas", JSON.stringify(ideas)); } catch (e) { /* не страшно */ }
+    }
+    let ideas = loadIdeas();
+
+    function renderIdeas() {
+      const dict = translations[currentLang];
+      ideasList.textContent = "";                 // очищаем список перед перерисовкой
+      ideasEmpty.hidden = ideas.length > 0;       // подсказку «пока пусто» показываем только когда идей нет
+      ideas.forEach(function (text, index) {
+        const li = document.createElement("li");
+        const span = document.createElement("span");
+        span.textContent = text;
+        const del = document.createElement("button");
+        del.type = "button";
+        del.className = "idea-delete";
+        del.textContent = "×";
+        del.setAttribute("aria-label", dict.ideas_delete);
+        del.addEventListener("click", function () {
+          ideas.splice(index, 1);                 // удаляем 1 элемент с позиции index
+          saveIdeas();
+          renderIdeas();
+        });
+        li.append(span, del);
+        ideasList.append(li);
+      });
+    }
+
+    ideasForm.addEventListener("submit", function (event) {
+      event.preventDefault();                     // не даём странице перезагрузиться
+      const text = ideasInput.value.trim();       // trim убирает пробелы по краям
+      if (!text) return;                          // пустые идеи не сохраняем
+      ideas.push(text);
+      saveIdeas();
+      renderIdeas();
+      ideasInput.value = "";
+      ideasInput.focus();
+    });
+
+    function setIdeasOpen(open) {
+      ideasPanel.hidden = !open;
+      ideasToggle.setAttribute("aria-expanded", String(open));   // для экранных читалок
+      if (open) ideasInput.focus();
+    }
+    ideasToggle.addEventListener("click", function () { setIdeasOpen(ideasPanel.hidden); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") setIdeasOpen(false); });
+
+    if (!SITE_CONFIG.showIdeasNote) ideasBox.hidden = true;   // админ выключил карточку в настройках
+
+    /*
+      📚 ЗАМЕТКА №32 — Открытие окна проекта
+      Окно одно на все проекты. fillProjectModal() берёт данные из самой карточки
+      (заголовок, теги, ссылку: так они всегда совпадают с тем, что на странице)
+      и из словаря (подробный текст по ключу p1_details, p2_details… — он собирается
+      из id проекта: openProjectId + "_details"). cloneNode(true) делает копию
+      элемента вместе с содержимым.
+      Если проект активный (класс card--active), окну добавляется modal-circle--active и оно красится в цвета «в работе».
+      Эффект «вылета из карточки»: transform-origin — точка, из которой растёт
+      анимация scale. Мы считаем её как разницу между центром карточки и центром окна
+      (окно всегда по центру экрана). Измерять окно через getBoundingClientRect нельзя:
+      в первый кадр оно уже уменьшено анимацией и вернёт неверные размеры, поэтому
+      берём offsetWidth/offsetHeight, на них анимация не влияет.
+    */
+    const projectModal = document.getElementById("project-modal");
+    const modalCircle = document.getElementById("modal-circle");
+    const modalBadge = document.getElementById("modal-badge");
+    const modalTitle = document.getElementById("modal-title");
+    const modalText = document.getElementById("modal-text");
+    const modalSummary = document.getElementById("modal-summary");
+    const modalTags = document.getElementById("modal-tags");
+    const modalLink = document.getElementById("modal-link");
+
+    function fillProjectModal() {
+      const card = document.querySelector('[data-project="' + openProjectId + '"]');
+      if (!card) return;
+      modalTitle.textContent = card.querySelector("h3").textContent;
+      modalSummary.textContent = card.querySelector("h3 + p").textContent;   // короткое описание с карточки
+      modalText.textContent = translations[currentLang][openProjectId + "_details"] || "";
+      modalCircle.classList.toggle("modal-circle--active", card.classList.contains("card--active"));   // цвет активного проекта
+      const badge = card.querySelector(".badge");           // значок «в работе», если он есть
+      modalBadge.hidden = !badge;
+      if (badge) modalBadge.textContent = badge.textContent;
+      modalTags.textContent = "";
+      card.querySelectorAll(".tag").forEach(function (tag) { modalTags.append(tag.cloneNode(true)); });
+      const link = card.querySelector("a");
+      modalLink.hidden = !link;
+      if (link) { modalLink.href = link.href; modalLink.textContent = link.textContent; }
+    }
+
+    function openProject(id, card) {
+      openProjectId = id;
+      fillProjectModal();
+      projectModal.showModal();
+      const rect = card.getBoundingClientRect();
+      const left = (document.documentElement.clientWidth - modalCircle.offsetWidth) / 2;
+      const top = (document.documentElement.clientHeight - modalCircle.offsetHeight) / 2;
+      modalCircle.style.transformOrigin =
+        (rect.left + rect.width / 2 - left) + "px " + (rect.top + rect.height / 2 - top) + "px";
+    }
+
+    /*
+      📚 ЗАМЕТКА №33 — События клика
+      Вешаем обработчик на всю карточку, чтобы по ней можно было кликнуть где
+      угодно. Но клик по ссылке на GitHub не должен открывать окно, поэтому
+      e.target.closest("a") проверяет: «клик был по ссылке или внутри неё?» — если да,
+      выходим (return). Кнопка «Подробнее» тоже внутри карточки, и её клик «всплывает»
+      (bubbling) до карточки, поэтому для неё отдельный код не нужен. А с клавиатуры
+      она работает сама, потому что это настоящая <button>.
+      Закрытие: кнопка ×, клавиша Esc (встроено в dialog) и клик по тёмному фону.
+      У фона нет своего элемента, клик по нему приходит самому <dialog>, поэтому
+      проверка e.target === projectModal. Событие "close" срабатывает при любом закрытии.
+    */
+    document.querySelectorAll(".card[data-project]").forEach(function (card) {
+      card.addEventListener("click", function (e) {
+        if (e.target.closest("a")) return;
+        openProject(card.dataset.project, card);
+      });
+    });
+    document.getElementById("modal-close").addEventListener("click", function () { projectModal.close(); });
+    projectModal.addEventListener("click", function (e) { if (e.target === projectModal) projectModal.close(); });
+    projectModal.addEventListener("close", function () { openProjectId = null; });
+
+    /*
+      📚 ЗАМЕТКА №36 — «Куда меня перенесло?»
+      Прокрутку делает сама ссылка href="#…", а мы только зажигаем нужный раздел.
+      void section.offsetWidth заставляет браузер «заметить», что класс сняли,
+      иначе при повторном клике анимация не началась бы заново. clearTimeout
+      отменяет прошлый таймер, чтобы он не погасил новое свечение раньше времени.
+    */
+    let glowTimer;
+    document.querySelectorAll('nav a[href^="#"]').forEach(function (link) {
+      link.addEventListener("click", function () {
+        const section = document.querySelector(link.getAttribute("href"));
+        if (!section) return;
+        clearTimeout(glowTimer);
+        document.querySelectorAll(".section--glow").forEach(function (el) { el.classList.remove("section--glow"); });
+        void section.offsetWidth;
+        section.classList.add("section--glow");
+        glowTimer = setTimeout(function () { section.classList.remove("section--glow"); }, 2800);
+      });
+    });
+
+    /*
+      📚 ЗАМЕТКА №20 — События
+      addEventListener("change", ...) говорит: «когда человек выберет другой
+      пункт в списке — вызови эту функцию». this.value — выбранное значение.
+      Блок ниже при загрузке страницы восстанавливает сохранённые настройки.
+    */
+    const langSelect = document.getElementById("lang-select");
+    const themeSelect = document.getElementById("theme-select");
+
+    langSelect.addEventListener("change", function () { setLanguage(this.value); });
+    themeSelect.addEventListener("change", function () { setTheme(this.value); });
+
+    const startLang = loadSetting("lang", "ru");
+    const startTheme = loadSetting("theme", document.documentElement.dataset.theme || "light");   // запасной вариант — тема, которую уже поставил скрипт из <head>
+    langSelect.value = startLang;     // показываем в списке правильный пункт
+    themeSelect.value = startTheme;
+    markActiveProject(SITE_CONFIG.activeProject);   // до setLanguage, чтобы значок успел перевестись
+    setLanguage(startLang);
+    setTheme(startTheme);
+
+    /*
+      📚 ЗАМЕТКА №21 — Как добавить новый язык или тему
+      Язык: 1) добавь <option value="de">DE</option> в lang-select;
+            2) скопируй один из объектов в translations, назови его de и переведи значения.
+      Тема: 1) добавь <option value="neon">…</option> в theme-select;
+            2) в CSS создай блок :root[data-theme="neon"] { ... } с новыми цветами;
+            3) добавь переводы названия темы (theme_neon) во все языки.
+    */
+  </script>
+
+</body>
+</html>
+<!--
+  📚 ЗАМЕТКА №22 — Как запустить
+  Сохрани файл как index.html и дважды кликни по нему. Правишь код → сохраняешь →
+  обновляешь вкладку (F5) → видишь результат. Если что-то сломалось, нажми F12 и
+  открой вкладку Console: браузер напишет, в какой строке ошибка.
+-->
