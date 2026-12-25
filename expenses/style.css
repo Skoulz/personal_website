@@ -1,12 +1,90 @@
+/*
+  📚 УРОК №7 — CSS-переменные и три темы
+  Переменная объявляется как --имя: значение и используется как var(--имя).
+  Блок :root ниже описывает светлую тему (она включена по умолчанию).
+  Все цвета страницы берутся из переменных, поэтому новая тема — это просто
+  другой набор значений, а остальной CSS не меняется.
+*/
+:root {
+  --bg: #f6f7f4;            /* фон страницы */
+  --bg-image: none;         /* градиент фона (нужен аниме-теме) */
+  --text: #1d2420;          /* основной текст */
+  --muted: #5d6a63;         /* приглушённый текст */
+  --accent: #1f6f5c;        /* кнопки, полоски, акценты */
+  --accent-hover: #17574a;  /* кнопка при наведении мыши */
+  --on-accent: #ffffff;     /* цвет текста НА кнопке */
+  --card: #ffffff;          /* фон карточек */
+  --field-bg: #ffffff;      /* фон полей ввода */
+  --border: #dde2dc;        /* рамки */
+  --track: #e3e7e2;         /* «пустая» часть полоски категории */
+  --danger-bg: #fee2e2;     /* фон кнопки удаления при наведении */
+  --danger-text: #b91c1c;   /* цвет крестика при наведении */
+  --radius: 10px;           /* скругление углов */
+  --shadow: none;           /* тень карточек */
+}
+
+/*
+  📚 УРОК №8 — Переключение тем через data-theme
+  JavaScript ставит на <html> атрибут data-theme="light" | "dark" | "anime".
+  Селектор :root[data-theme="dark"] читается так: «применить, только если у корня страницы
+  есть такой атрибут». Эти блоки стоят НИЖЕ основного :root, а при равной силе селекторов
+  побеждает правило, написанное позже (это и есть каскад). Поэтому они перекрывают
+  значения переменных. color-scheme: dark просит браузер перекрасить и встроенные элементы,
+  например выпадающие списки.
+*/
+:root[data-theme="dark"] {
+  --bg: #1e1f22;
+  --text: #ececec;
+  --muted: #b3b7bd;
+  --accent: #6fd8b8;
+  --accent-hover: #8be5c8;
+  --on-accent: #10201a;     /* на светлой мятной кнопке нужен тёмный текст */
+  --card: #2b2d31;
+  --field-bg: #1e1f22;
+  --border: #3d4046;
+  --track: #3d4046;
+  --danger-bg: #4a2326;
+  --danger-text: #ff9a9a;
+  color-scheme: dark;
+}
+
+:root[data-theme="anime"] {
+  --bg: #ffe9f4;
+  --bg-image: linear-gradient(135deg, #ffd6ec 0%, #e3d8ff 50%, #cdeeff 100%);
+  --text: #3b2a54;
+  --muted: #735a8f;
+  --accent: #e0398a;
+  --accent-hover: #c2256f;
+  --on-accent: #ffffff;
+  --card: rgba(255, 255, 255, 0.88);
+  --border: #ff9ccc;
+  --track: #ffe0f0;
+  --danger-bg: #ffd6e0;
+  --danger-text: #c2256f;
+  --radius: 18px;
+  --shadow: 4px 4px 0 #ffb3d9;   /* «мультяшная» тень без размытия */
+}
+/* Украшение только для аниме-темы: символ после заголовка */
+:root[data-theme="anime"] h1::after { content: " ✧"; color: var(--accent); }
+
+/*
+  📚 УРОК №9 — Общий сброс и база
+  box-sizing: border-box делает расчёт ширины предсказуемым: padding и рамка
+  входят в заданную ширину, а не прибавляются к ней.
+  background-attachment: fixed не даёт градиенту прокручиваться вместе со страницей.
+*/
 * { box-sizing: border-box; }
 
 body {
   margin: 0;
   font-family: system-ui, sans-serif;
-  background: #f4f5f7;
-  color: #1f2430;
+  background-color: var(--bg);
+  background-image: var(--bg-image);
+  background-attachment: fixed;
+  color: var(--text);
 }
 
+/* Центрируем приложение: «сверху и снизу 0, слева и справа auto» */
 .app {
   max-width: 640px;
   margin: 0 auto;
@@ -14,6 +92,33 @@ body {
 }
 
 h1 { font-size: 1.6rem; margin: 0 0 16px; }
+
+/*
+  📚 УРОК №10 — Верхняя панель (flexbox)
+  display: flex выстраивает детей в ряд. justify-content: space-between разводит их по краям,
+  flex-wrap: wrap разрешает перенос на вторую строку, если на телефоне не хватает места.
+*/
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.back-link { color: var(--accent); text-decoration: none; }
+.back-link:hover { text-decoration: underline; }
+
+.controls { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; font-size: 0.9rem; }
+.controls label { color: var(--muted); }
+.controls select {
+  font: inherit;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--field-bg);
+  color: var(--text);
+}
 
 .month-switcher {
   display: flex;
@@ -28,28 +133,42 @@ button {
   padding: 8px 14px;
   border: 0;
   border-radius: 8px;
-  background: #2f6fed;
-  color: #fff;
+  background: var(--accent);
+  color: var(--on-accent);
   cursor: pointer;
 }
-button:hover { background: #1f58c8; }
+button:hover { background: var(--accent-hover); }
 
+/* Общий вид «карточек»: блок итогов и строки расходов */
 .summary {
-  background: #fff;
-  border-radius: 12px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
   padding: 16px;
   margin-bottom: 16px;
 }
 .summary-total { display: flex; justify-content: space-between; align-items: baseline; }
 .summary-total .amount { font-size: 1.8rem; font-weight: 700; }
-.label { color: #6b7280; }
+.label { color: var(--muted); }
 
 .category-totals { list-style: none; padding: 0; margin: 12px 0 0; }
 .category-totals li { margin-bottom: 8px; }
 .category-row { display: flex; justify-content: space-between; font-size: .9rem; }
-.bar { height: 6px; background: #e5e7eb; border-radius: 3px; margin-top: 4px; }
-.bar > span { display: block; height: 100%; background: #2f6fed; border-radius: 3px; }
 
+/*
+  📚 УРОК №11 — Полоска-диаграмма
+  Внешний блок .bar — серая «дорожка», внутренний span — цветная заливка.
+  Ширину заливки в процентах задаёт JavaScript (style="width: 40%"), а всё остальное оформляет CSS.
+*/
+.bar { height: 6px; background: var(--track); border-radius: 3px; margin-top: 4px; }
+.bar > span { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+
+/*
+  📚 УРОК №12 — Сетка формы (grid)
+  grid-template-columns: 1fr 120px — две колонки: вторая ровно 120px, первая занимает всё остальное.
+  Кнопка с grid-column: 1 / -1 растягивается от первой линии сетки до последней, то есть на всю ширину.
+*/
 .expense-form {
   display: grid;
   grid-template-columns: 1fr 120px;
@@ -60,9 +179,10 @@ button:hover { background: #1f58c8; }
 .expense-form select {
   font: inherit;
   padding: 8px 10px;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--border);
   border-radius: 8px;
-  background: #fff;
+  background: var(--field-bg);
+  color: var(--text);
 }
 .expense-form button { grid-column: 1 / -1; }
 
@@ -71,23 +191,25 @@ button:hover { background: #1f58c8; }
   display: flex;
   align-items: center;
   gap: 12px;
-  background: #fff;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
   padding: 12px 14px;
-  border-radius: 10px;
   margin-bottom: 8px;
 }
-.expense-info { flex: 1; min-width: 0; }
+.expense-info { flex: 1; min-width: 0; }   /* min-width: 0 позволяет длинному названию переноситься, а не распирать строку */
 .expense-title { font-weight: 600; overflow-wrap: anywhere; }
-.expense-meta { font-size: .8rem; color: #6b7280; }
+.expense-meta { font-size: .8rem; color: var(--muted); }
 .expense-amount { font-weight: 700; white-space: nowrap; }
 .delete {
   background: transparent;
-  color: #9ca3af;
+  color: var(--muted);
   padding: 4px 8px;
 }
-.delete:hover { background: #fee2e2; color: #b91c1c; }
+.delete:hover { background: var(--danger-bg); color: var(--danger-text); }
 
-.empty { text-align: center; color: #6b7280; }
+.empty { text-align: center; color: var(--muted); }
 
-.back-link { display: inline-block; margin-bottom: 12px; color: inherit; opacity: 0.7; text-decoration: none; }
-.back-link:hover { opacity: 1; text-decoration: underline; }
+/* Атрибут hidden должен прятать элемент всегда, даже если другое правило задаёт ему display */
+[hidden] { display: none !important; }
