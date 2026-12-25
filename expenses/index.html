@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Расходы по месяцам</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app">
+    <a class="back-link" href="../">← На главную</a>
+    <h1>Расходы по месяцам</h1>
+
+    <div class="month-switcher">
+      <button id="prev-month" type="button" aria-label="Предыдущий месяц">←</button>
+      <h2 id="month-title"></h2>
+      <button id="next-month" type="button" aria-label="Следующий месяц">→</button>
+    </div>
+
+    <section class="summary">
+      <div class="summary-total">
+        <span class="label">Всего за месяц</span>
+        <span id="total" class="amount">0,00 €</span>
+      </div>
+      <ul id="category-totals" class="category-totals"></ul>
+    </section>
+
+    <form id="expense-form" class="expense-form">
+      <input id="title" name="title" type="text" placeholder="На что потратили" required maxlength="60">
+      <input id="amount" name="amount" type="number" placeholder="Сумма" min="0.01" step="0.01" required>
+      <select id="category" name="category"></select>
+      <input id="date" name="date" type="date" required>
+      <button type="submit">Добавить</button>
+    </form>
+
+    <section>
+      <ul id="expense-list" class="expense-list"></ul>
+      <p id="empty" class="empty" hidden>В этом месяце расходов пока нет.</p>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
