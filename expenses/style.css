@@ -346,6 +346,35 @@ button:hover { background: var(--accent-hover); }
 }
 .delete:hover { background: var(--danger-bg); color: var(--danger-text); }
 
+/* Кнопка «изменить» (карандаш) похожа на удаление, но при наведении подсвечивается акцентом */
+.edit {
+  background: transparent;
+  color: var(--muted);
+  padding: 4px 8px;
+}
+.edit:hover { background: var(--track); color: var(--accent); }
+
+/* Строка, которую сейчас правят, обводим акцентным цветом, чтобы было видно, что редактируется */
+.expense-list li.editing { outline: 2px solid var(--accent); }
+
+/* Блок «текущий чек» и кнопка «Отмена» в режиме редактирования */
+.receipt-current {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 6px;
+  font-size: .85rem;
+  color: var(--muted);
+}
+.check { display: flex; align-items: center; gap: 8px; color: var(--text); }
+/* Галочке нужен её обычный размер: общее правило «поля формы на всю ширину» к ней не подходит */
+.expense-form .check input { width: auto; flex: none; padding: 0; margin: 0; }
+.secondary {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+.secondary:hover { background: var(--track); }
+
 .empty { text-align: center; color: var(--muted); }
 
 /*

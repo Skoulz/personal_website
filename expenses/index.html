@@ -38,10 +38,10 @@
     📚 УРОК №3 — Кэш браузера и номер версии
     Браузер запоминает CSS и JS-файлы, чтобы не качать их заново. На хостинге вроде GitHub Pages
     это значит, что у посетителя ещё какое-то время может лежать СТАРЫЙ скрипт при уже НОВОЙ странице.
-    Тогда кнопки есть, а работать они не будут. Приписка ?v=6 делает адрес файла «новым»,
-    и браузер скачивает его заново. Поменяли файл — увеличьте номер версии (v=6, v=7…).
+    Тогда кнопки есть, а работать они не будут. Приписка ?v=8 делает адрес файла «новым»,
+    и браузер скачивает его заново. Поменяли файл — увеличьте номер версии (v=8, v=9…).
   -->
-  <link rel="stylesheet" href="style.css?v=6">
+  <link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
   <main class="app">
@@ -86,7 +86,7 @@
     <div class="layout">
 
     <section class="col-add add-card">
-      <h2 data-i18n="add_title">Новый расход</h2>
+      <h2 id="form-title" data-i18n="add_title">Новый расход</h2>
 
       <!--
         📚 УРОК №6 — Форма и атрибут name
@@ -115,8 +115,18 @@
           <input id="receipt" name="receipt" type="file" accept="image/*,application/pdf">
         </label>
 
+        <!-- Этот блок виден только при редактировании расхода, у которого уже есть чек -->
+        <div id="receipt-current" class="receipt-current" hidden>
+          <span id="receipt-current-text"></span>
+          <label class="check">
+            <input id="receipt-remove" type="checkbox">
+            <span data-i18n="receipt_remove">Удалить чек</span>
+          </label>
+        </div>
+
         <p id="form-error" class="error" role="alert" hidden></p>
-        <button type="submit" data-i18n="add">Добавить</button>
+        <button id="submit-btn" type="submit" data-i18n="add">Добавить</button>
+        <button id="cancel-edit" class="secondary" type="button" data-i18n="cancel" hidden>Отмена</button>
       </form>
     </section>
 
@@ -208,7 +218,7 @@
     поэтому translations.js обязан стоять выше. Если поменять их местами, получим ошибку
     «TRANSLATIONS is not defined»: скрипт просит то, чего ещё нет.
   -->
-  <script src="translations.js?v=6"></script>
-  <script src="app.js?v=6"></script>
+  <script src="translations.js?v=8"></script>
+  <script src="app.js?v=8"></script>
 </body>
 </html>

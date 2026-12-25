@@ -54,7 +54,13 @@ const TRANSLATIONS = {
     receipt_close: "Закрыть",
     receipt_bad_type: "Подойдёт только картинка или PDF.",
     receipt_too_big: "Файл больше 5 МБ.",
-    receipt_error: "Расход сохранён, но чек сохранить не удалось."
+    receipt_error: "Расход сохранён, но чек сохранить не удалось.",
+    edit_title: "Редактирование расхода",
+    save: "Сохранить",
+    cancel: "Отмена",
+    edit: "Изменить",
+    receipt_current: "Текущий чек: {name}. Выберите новый файл, чтобы заменить его.",
+    receipt_remove: "Удалить чек"
   },
 
   en: {
@@ -95,7 +101,13 @@ const TRANSLATIONS = {
     receipt_close: "Close",
     receipt_bad_type: "Only an image or a PDF will do.",
     receipt_too_big: "The file is larger than 5 MB.",
-    receipt_error: "The expense was saved, but the receipt could not be saved."
+    receipt_error: "The expense was saved, but the receipt could not be saved.",
+    edit_title: "Edit expense",
+    save: "Save",
+    cancel: "Cancel",
+    edit: "Edit",
+    receipt_current: "Current receipt: {name}. Choose a new file to replace it.",
+    receipt_remove: "Remove the receipt"
   },
 
   lv: {
@@ -136,7 +148,13 @@ const TRANSLATIONS = {
     receipt_close: "Aizvērt",
     receipt_bad_type: "Der tikai attēls vai PDF.",
     receipt_too_big: "Fails ir lielāks par 5 MB.",
-    receipt_error: "Izdevums saglabāts, bet čeku saglabāt neizdevās."
+    receipt_error: "Izdevums saglabāts, bet čeku saglabāt neizdevās.",
+    edit_title: "Izdevuma labošana",
+    save: "Saglabāt",
+    cancel: "Atcelt",
+    edit: "Labot",
+    receipt_current: "Pašreizējais čeks: {name}. Izvēlieties jaunu failu, lai to aizstātu.",
+    receipt_remove: "Dzēst čeku"
   }
 };
 

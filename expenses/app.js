@@ -66,6 +66,7 @@ let viewYear = today.getFullYear();
 let viewMonth = today.getMonth();
 
 let currentLang = "ru";   // язык интерфейса, меняется в setLanguage()
+let editingId = null;     // id расхода, который сейчас правят; null — форма работает в режиме «новый расход»
 let moneyFormat;          // форматтер денег, создаётся в setLanguage() под выбранный язык
 
 // Находим нужные элементы страницы один раз и запоминаем в переменных,
@@ -78,6 +79,15 @@ const emptyEl = document.getElementById("empty");
 const form = document.getElementById("expense-form");
 const categorySelect = document.getElementById("category");
 const dateInput = document.getElementById("date");
+const titleInput = document.getElementById("title");
+const amountInput = document.getElementById("amount");
+const receiptInput = document.getElementById("receipt");
+const formTitleEl = document.getElementById("form-title");
+const submitBtn = document.getElementById("submit-btn");
+const cancelBtn = document.getElementById("cancel-edit");
+const receiptCurrentEl = document.getElementById("receipt-current");
+const receiptCurrentText = document.getElementById("receipt-current-text");
+const receiptRemoveBox = document.getElementById("receipt-remove");
 const langSelect = document.getElementById("lang-select");
 const themeSelect = document.getElementById("theme-select");
 const donutEl = document.getElementById("donut");
@@ -237,7 +247,8 @@ function t(key) {
 function fill(key, values) {
   let text = t(key);
   for (const [name, value] of Object.entries(values)) {
-    text = text.replace("{" + name + "}", value);
+    // Замену передаём функцией: иначе символы вроде $& в имени файла считались бы командами замены
+    text = text.replace("{" + name + "}", function () { return String(value); });
   }
   return text;
 }
@@ -278,6 +289,7 @@ function setLanguage(lang) {
   moneyFormat = new Intl.NumberFormat(LOCALES[lang], { style: "currency", currency: "EUR" });
 
   saveSetting("lang", lang);
+  updateFormMode();   // заголовок, кнопки и подпись чека формы зависят и от языка, и от режима
   render();
 }
 
@@ -552,6 +564,16 @@ function renderList(monthExpenses) {
       li.querySelector(".delete").before(receiptButton);
     }
 
+    // Кнопка «изменить» (карандаш) тоже стоит перед кнопкой удаления, а правимая строка получает обводку
+    const editButton = document.createElement("button");
+    editButton.type = "button";
+    editButton.className = "edit";
+    editButton.textContent = "✎";
+    editButton.setAttribute("aria-label", t("edit"));
+    editButton.addEventListener("click", function () { startEdit(expense); });
+    li.querySelector(".delete").before(editButton);
+    if (expense.id === editingId) li.classList.add("editing");
+
     const deleteButton = li.querySelector(".delete");
     deleteButton.setAttribute("aria-label", t("delete"));
     // Функция-обработчик «запоминает» expense.id этой строки (это называется замыканием)
@@ -574,6 +596,7 @@ function deleteExpense(id) {
   const removed = expenses.find(function (expense) { return expense.id === id; });
   expenses = expenses.filter(function (expense) { return expense.id !== id; });
   saveExpenses();
+  if (id === editingId) stopEdit();   // нельзя продолжать править то, чего уже нет
   render();
 
   // Чек удаляем вместе с расходом, иначе файл навсегда останется в базе «сиротой».
@@ -650,8 +673,113 @@ function toISODate(date) {
   return `${monthKey(date.getFullYear(), date.getMonth())}-${String(date.getDate()).padStart(2, "0")}`;
 }
 
+// Переключаем основной экран на месяц, к которому относится дата «ГГГГ-ММ-ДД»
+function showMonthOf(isoDate) {
+  const [year, month] = isoDate.split("-").map(Number);
+  viewYear = year;
+  viewMonth = month - 1;   // обратно к счёту с нуля (урок №3)
+}
+
 /*
-  📚 УРОК №19 — Отправка формы
+  📚 УРОК №19 — Режим редактирования: одна форма на два дела
+  Отдельную форму для правки мы не делаем. Вместо этого та же форма умеет работать в двух режимах,
+  и режим определяет одна переменная editingId:
+    null          — «новый расход» (кнопка «Добавить»),
+    id расхода    — «правка» (кнопка «Сохранить», появляется «Отмена»).
+  Это приём, который встречается везде: меньше кода, а форма выглядит одинаково и там и там.
+
+  startEdit кладёт значения расхода в поля формы, stopEdit возвращает форму в исходное состояние.
+  updateFormMode только расставляет надписи по режиму. Она вызывается и при смене языка, поэтому
+  заголовок не «залипает» на старом языке. Каждая функция делает одно дело, так их проще понимать.
+
+  Подсказка по отладке: если расход «не меняется», проверьте, что в обработчике отправки формы
+  editingId действительно проверяется до создания нового расхода (см. следующий урок).
+*/
+function updateFormMode() {
+  const editing = editingId !== null;
+  const expense = editing ? expenses.find(function (item) { return item.id === editingId; }) : null;
+
+  // data-i18n меняем вместе с текстом: так функция setLanguage() потом переведёт их правильно
+  formTitleEl.dataset.i18n = editing ? "edit_title" : "add_title";
+  formTitleEl.textContent = t(formTitleEl.dataset.i18n);
+  submitBtn.dataset.i18n = editing ? "save" : "add";
+  submitBtn.textContent = t(submitBtn.dataset.i18n);
+  cancelBtn.hidden = !editing;
+
+  // Блок «текущий чек» нужен, только если у правимого расхода он есть
+  const hasReceipt = Boolean(expense && expense.receipt);
+  receiptCurrentEl.hidden = !hasReceipt;
+  if (hasReceipt) receiptCurrentText.textContent = fill("receipt_current", { name: expense.receipt.name });
+}
+
+function startEdit(expense) {
+  editingId = expense.id;
+  showFormError("");
+
+  titleInput.value = expense.title;
+  amountInput.value = expense.amount;
+  categorySelect.value = expense.category;
+  dateInput.value = expense.date;
+  receiptInput.value = "";            // поле файла нельзя заполнить кодом, можно только очистить
+  receiptRemoveBox.checked = false;
+
+  updateFormMode();
+  render();                           // перерисовка нужна, чтобы обвести правимую строку
+  form.scrollIntoView({ behavior: "smooth", block: "center" });   // на телефоне форма может быть далеко вверху
+  titleInput.focus();
+}
+
+function stopEdit() {
+  editingId = null;
+  form.reset();
+  dateInput.value = toISODate(new Date());
+  showFormError("");
+  updateFormMode();
+}
+
+cancelBtn.addEventListener("click", function () {
+  stopEdit();
+  render();
+});
+
+/*
+  Сохранение правки. fields — новые значения полей, file — выбранный файл (если есть).
+  С чеком возможны три случая: выбрали новый файл (заменяем), поставили галочку «Удалить чек»
+  (убираем) или ничего не трогали (оставляем как был). Файл хранится под тем же id расхода,
+  поэтому при замене новый файл просто записывается поверх старого.
+*/
+async function saveEdit(fields, file, hasReceipt) {
+  const expense = expenses.find(function (item) { return item.id === editingId; });
+  if (!expense) {          // расход исчез (например, удалён в другой вкладке)
+    stopEdit();
+    render();
+    return;
+  }
+
+  Object.assign(expense, fields);   // копируем новые значения в существующий объект
+
+  let receiptFailed = false;
+  if (hasReceipt) {
+    try {
+      await saveReceipt(expense.id, file);
+      expense.receipt = { name: file.name, type: file.type };
+    } catch (error) {
+      receiptFailed = true;
+    }
+  } else if (receiptRemoveBox.checked && expense.receipt) {
+    delete expense.receipt;
+    removeReceipt(expense.id).catch(function () {});
+  }
+
+  saveExpenses();
+  showMonthOf(expense.date);   // если дату сменили на другой месяц, переходим туда, чтобы расход не «пропал»
+  stopEdit();
+  render();
+  if (receiptFailed) showFormError(t("receipt_error"));
+}
+
+/*
+  📚 УРОК №20 — Отправка формы
   По умолчанию браузер при отправке формы перезагружает страницу. Нам это не нужно:
   event.preventDefault() отменяет стандартное поведение, и дальше всё делаем сами.
   FormData собирает значения полей по их атрибутам name (см. index.html, урок №6).
@@ -680,14 +808,22 @@ form.addEventListener("submit", async function (event) {
     }
   }
 
-  const id = crypto.randomUUID();   // уникальный номер, по нему потом находим расход (и его чек)
-  const expense = {
-    id: id,
+  // Поля расхода собираем один раз: они нужны и для нового расхода, и для правки существующего
+  const fields = {
     title: String(data.get("title")).trim(),   // trim убирает пробелы по краям
     amount: amount,
     category: String(data.get("category")),
     date: String(data.get("date"))
   };
+
+  // Если форма в режиме правки (урок №19), обновляем существующий расход и выходим
+  if (editingId) {
+    await saveEdit(fields, file, hasReceipt);
+    return;
+  }
+
+  const id = crypto.randomUUID();   // уникальный номер, по нему потом находим расход (и его чек)
+  const expense = { id: id, ...fields };   // ... «разворачивает» объект fields внутрь нового объекта
 
   // Сначала пробуем сохранить файл. Если база недоступна, расход всё равно сохраняем, но без чека
   let receiptFailed = false;
@@ -704,9 +840,7 @@ form.addEventListener("submit", async function (event) {
   saveExpenses();
 
   // Переключаемся на месяц добавленного расхода, чтобы человек сразу его увидел
-  const [year, month] = String(data.get("date")).split("-").map(Number);
-  viewYear = year;
-  viewMonth = month - 1;   // обратно к счёту с нуля (урок №3)
+  showMonthOf(fields.date);
 
   form.reset();                           // очищаем поля
   dateInput.value = toISODate(new Date());   // reset стёр и дату, поэтому возвращаем сегодняшнюю
@@ -745,7 +879,7 @@ themeSelect.addEventListener("change", function () { setTheme(this.value); });
    ============================================================ */
 
 /*
-  📚 УРОК №20 — Порядок запуска
+  📚 УРОК №21 — Порядок запуска
   Сначала готовим страницу (пункты категорий, дата в форме), потом применяем сохранённые
   язык и тему. setLanguage() в конце сам вызывает render(), поэтому отдельный вызов не нужен.
   Всё, что пришло из localStorage, проверяем: настройку мог испортить кто угодно.
