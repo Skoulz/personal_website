@@ -230,7 +230,8 @@ button:hover { background: var(--accent-hover); }
 
 /* Поле выбора чека занимает всю ширину формы, как и кнопка */
 .file-field { grid-column: 1 / -1; display: grid; gap: 4px; font-size: .85rem; color: var(--muted); }
-.file-field input { font: inherit; color: var(--text); }
+.file-field { min-width: 0; }
+.file-field input { font: inherit; color: var(--text); width: 100%; min-width: 0; }
 .error { grid-column: 1 / -1; margin: 0; color: var(--over); font-size: .9rem; }
 
 /* Кнопка «чек» в строке расхода: контурная, чтобы не спорила с главными кнопками */
@@ -305,12 +306,14 @@ button:hover { background: var(--accent-hover); }
 */
 .expense-form {
   display: grid;
-  grid-template-columns: 1fr 120px;
+  /* minmax(0, 1fr) разрешает колонке быть уже, чем «естественная» ширина поля. Без этого поля распирают карточку */
+  grid-template-columns: minmax(0, 1fr) 120px;
   gap: 8px;
-  margin-bottom: 16px;
 }
 .expense-form input,
 .expense-form select {
+  min-width: 0;
+  width: 100%;
   font: inherit;
   padding: 8px 10px;
   border: 1px solid var(--border);
@@ -344,6 +347,40 @@ button:hover { background: var(--accent-hover); }
 .delete:hover { background: var(--danger-bg); color: var(--danger-text); }
 
 .empty { text-align: center; color: var(--muted); }
+
+/*
+  📚 УРОК №30 — Две колонки на компьютере (media-запрос)
+  .layout по умолчанию — обычный блок: колонки идут одна под другой, это вид для телефона.
+  @media (min-width: 900px) значит «применять правила внутри, только если окно шире 900 пикселей».
+  Там .layout превращается в сетку из двух колонок: слева фиксированные 340px под форму,
+  справа всё оставшееся место (1fr). Такой подход называют mobile-first: сначала пишем
+  вид для телефона, а для больших экранов добавляем улучшения.
+
+  position: sticky; top: 16px приклеивает левую колонку: при прокрутке длинного списка справа
+  форма остаётся на виду, и расход можно добавить, не листая страницу вверх.
+*/
+.add-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 16px;
+  margin-bottom: 16px;
+}
+.add-card h2 { margin: 0 0 12px; font-size: 1.05rem; }
+
+@media (min-width: 900px) {
+  .app { max-width: 1100px; }
+  .layout {
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    gap: 24px;
+    align-items: start;   /* без этого левая колонка растянулась бы на всю высоту правой */
+  }
+  .add-card { position: sticky; top: 16px; margin-bottom: 0; }
+  .month-switcher { margin-top: 0; }
+  .year-chart { height: 180px; }
+}
 
 /* Атрибут hidden должен прятать элемент всегда, даже если другое правило задаёт ему display */
 [hidden] { display: none !important; }

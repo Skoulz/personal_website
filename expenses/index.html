@@ -8,12 +8,12 @@
   <!--
     📚 УРОК №28 — Значок вкладки (favicon)
     Значок рисуем как SVG прямо в атрибуте href, поэтому отдельный файл с картинкой не нужен.
-    Это тот же зелёный скруглённый квадрат, что и на главном сайте, но с символом € вместо буквы Q.
+    Это тот же значок, что и на главном сайте: белая буква Q на зелёном скруглённом квадрате.
     Адрес начинается с data:image/svg+xml, а служебные символы (<, >, #) заменены кодами (%3C, %3E, %23),
     иначе браузер не поймёт адрес. theme-color красит адресную строку браузера на телефоне.
   -->
   <meta name="theme-color" content="#1f6f5c">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231f6f5c'/%3E%3Ctext x='32' y='46' font-size='40' font-family='Arial,sans-serif' font-weight='700' text-anchor='middle' fill='white'%3E€%3C/text%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231f6f5c'/%3E%3Ctext x='32' y='45' font-size='38' font-family='Arial,sans-serif' font-weight='700' text-anchor='middle' fill='white'%3EQ%3C/text%3E%3C/svg%3E">
 
   <!--
     📚 УРОК №3 — Тема без «вспышки»
@@ -38,10 +38,10 @@
     📚 УРОК №20 — Кэш браузера и номер версии
     Браузер запоминает CSS и JS-файлы, чтобы не качать их заново. На хостинге вроде GitHub Pages
     это значит, что у посетителя ещё какое-то время может лежать СТАРЫЙ скрипт при уже НОВОЙ странице.
-    Тогда кнопки есть, а работать они не будут. Приписка ?v=4 делает адрес файла «новым»,
-    и браузер скачивает его заново. Поменяли файл — увеличьте номер версии (v=4, v=5…).
+    Тогда кнопки есть, а работать они не будут. Приписка ?v=6 делает адрес файла «новым»,
+    и браузер скачивает его заново. Поменяли файл — увеличьте номер версии (v=6, v=7…).
   -->
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
   <main class="app">
@@ -75,6 +75,52 @@
     </div>
 
     <h1 data-i18n="page_title">Расходы по месяцам</h1>
+
+    <!--
+      📚 УРОК №29 — Две части страницы
+      Страница разделена на две колонки: слева «Добавление» (форма нового расхода),
+      справа «Информация» (месяц, диаграммы, бюджет, список с чеками, обзор года).
+      В HTML мы только группируем блоки по смыслу, а расположение рядом или друг под другом
+      решает CSS (см. media-запрос в style.css). На телефоне колонки сами встают друг под другом.
+    -->
+    <div class="layout">
+
+    <section class="col-add add-card">
+      <h2 data-i18n="add_title">Новый расход</h2>
+
+      <!--
+        📚 УРОК №5 — Форма и атрибут name
+        Когда форма отправляется, браузер собирает значения полей в объект FormData.
+        Он берёт только поля с атрибутом name. Поле только с id в FormData не попадёт!
+        required и min запрещают отправить пустое поле или нулевую сумму: проверку делает сам браузер.
+        Варианты категорий (<option>) скрипт добавляет сам, смотрите функцию buildCategoryOptions в app.js.
+      -->
+      <form id="expense-form" class="expense-form">
+        <input id="title" name="title" type="text" required maxlength="60"
+               data-i18n-placeholder="ph_title" data-i18n-label="ph_title" placeholder="На что потратили">
+        <input id="amount" name="amount" type="number" min="0.01" step="0.01" required
+               data-i18n-placeholder="ph_amount" data-i18n-label="ph_amount" placeholder="Сумма">
+        <select id="category" name="category"></select>
+        <input id="date" name="date" type="date" required>
+
+        <!--
+          📚 УРОК №21 — Загрузка файла
+          <input type="file"> открывает окно выбора файла. accept подсказывает браузеру, что показывать
+          (картинки и PDF), а на телефоне позволяет сразу сфотографировать чек. Но accept — лишь подсказка,
+          поэтому тип и размер файла мы проверяем ещё и в app.js. Поле необязательное, без required.
+          Внутри <label> текст и поле связаны: клик по тексту открывает выбор файла.
+        -->
+        <label class="file-field">
+          <span data-i18n="receipt_label">Чек (фото или PDF, до 5 МБ)</span>
+          <input id="receipt" name="receipt" type="file" accept="image/*,application/pdf">
+        </label>
+
+        <p id="form-error" class="error" role="alert" hidden></p>
+        <button type="submit" data-i18n="add">Добавить</button>
+      </form>
+    </section>
+
+    <div class="col-info">
 
     <div class="month-switcher">
       <button id="prev-month" type="button" data-i18n-label="prev_month" aria-label="Предыдущий месяц">←</button>
@@ -120,37 +166,6 @@
       </div>
     </section>
 
-    <!--
-      📚 УРОК №5 — Форма и атрибут name
-      Когда форма отправляется, браузер собирает значения полей в объект FormData.
-      Он берёт только поля с атрибутом name. Поле только с id в FormData не попадёт!
-      required и min запрещают отправить пустое поле или нулевую сумму: проверку делает сам браузер.
-      Варианты категорий (<option>) скрипт добавляет сам, смотрите функцию buildCategoryOptions в app.js.
-    -->
-    <form id="expense-form" class="expense-form">
-      <input id="title" name="title" type="text" required maxlength="60"
-             data-i18n-placeholder="ph_title" data-i18n-label="ph_title" placeholder="На что потратили">
-      <input id="amount" name="amount" type="number" min="0.01" step="0.01" required
-             data-i18n-placeholder="ph_amount" data-i18n-label="ph_amount" placeholder="Сумма">
-      <select id="category" name="category"></select>
-      <input id="date" name="date" type="date" required>
-
-      <!--
-        📚 УРОК №21 — Загрузка файла
-        <input type="file"> открывает окно выбора файла. accept подсказывает браузеру, что показывать
-        (картинки и PDF), а на телефоне позволяет сразу сфотографировать чек. Но accept — лишь подсказка,
-        поэтому тип и размер файла мы проверяем ещё и в app.js. Поле необязательное, без required.
-        Внутри <label> текст и поле связаны: клик по тексту открывает выбор файла.
-      -->
-      <label class="file-field">
-        <span data-i18n="receipt_label">Чек (фото или PDF, до 5 МБ)</span>
-        <input id="receipt" name="receipt" type="file" accept="image/*,application/pdf">
-      </label>
-
-      <p id="form-error" class="error" role="alert" hidden></p>
-      <button type="submit" data-i18n="add">Добавить</button>
-    </form>
-
     <section>
       <ul id="expense-list" class="expense-list"></ul>
       <p id="empty" class="empty" data-i18n="empty" hidden>В этом месяце расходов пока нет.</p>
@@ -168,6 +183,9 @@
       <div id="year-chart" class="year-chart"></div>
       <p id="year-total" class="year-total"></p>
     </section>
+
+    </div><!-- конец правой колонки «Информация» -->
+    </div><!-- конец .layout -->
 
     <!--
       📚 УРОК №23 — Окно <dialog>
@@ -190,7 +208,7 @@
     поэтому translations.js обязан стоять выше. Если поменять их местами, получим ошибку
     «TRANSLATIONS is not defined»: скрипт просит то, чего ещё нет.
   -->
-  <script src="translations.js?v=4"></script>
-  <script src="app.js?v=4"></script>
+  <script src="translations.js?v=6"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>

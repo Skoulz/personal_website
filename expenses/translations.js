@@ -18,6 +18,7 @@
 const TRANSLATIONS = {
   ru: {
     page_title: "Расходы по месяцам",
+    add_title: "Новый расход",
     back: "← На главную",
     label_lang: "Язык:",
     label_theme: "Тема:",
@@ -58,6 +59,7 @@ const TRANSLATIONS = {
 
   en: {
     page_title: "Expenses by month",
+    add_title: "New expense",
     back: "← Home",
     label_lang: "Language:",
     label_theme: "Theme:",
@@ -98,6 +100,7 @@ const TRANSLATIONS = {
 
   lv: {
     page_title: "Izdevumi pa mēnešiem",
+    add_title: "Jauns izdevums",
     back: "← Uz sākumu",
     label_lang: "Valoda:",
     label_theme: "Tēma:",
