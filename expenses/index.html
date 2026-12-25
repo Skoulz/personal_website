@@ -28,10 +28,10 @@
     📚 УРОК №20 — Кэш браузера и номер версии
     Браузер запоминает CSS и JS-файлы, чтобы не качать их заново. На хостинге вроде GitHub Pages
     это значит, что у посетителя ещё какое-то время может лежать СТАРЫЙ скрипт при уже НОВОЙ странице.
-    Тогда кнопки есть, а работать они не будут. Приписка ?v=3 делает адрес файла «новым»,
+    Тогда кнопки есть, а работать они не будут. Приписка ?v=4 делает адрес файла «новым»,
     и браузер скачивает его заново. Поменяли файл — увеличьте номер версии (v=4, v=5…).
   -->
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
   <main class="app">
@@ -124,6 +124,20 @@
              data-i18n-placeholder="ph_amount" data-i18n-label="ph_amount" placeholder="Сумма">
       <select id="category" name="category"></select>
       <input id="date" name="date" type="date" required>
+
+      <!--
+        📚 УРОК №21 — Загрузка файла
+        <input type="file"> открывает окно выбора файла. accept подсказывает браузеру, что показывать
+        (картинки и PDF), а на телефоне позволяет сразу сфотографировать чек. Но accept — лишь подсказка,
+        поэтому тип и размер файла мы проверяем ещё и в app.js. Поле необязательное, без required.
+        Внутри <label> текст и поле связаны: клик по тексту открывает выбор файла.
+      -->
+      <label class="file-field">
+        <span data-i18n="receipt_label">Чек (фото или PDF, до 5 МБ)</span>
+        <input id="receipt" name="receipt" type="file" accept="image/*,application/pdf">
+      </label>
+
+      <p id="form-error" class="error" role="alert" hidden></p>
       <button type="submit" data-i18n="add">Добавить</button>
     </form>
 
@@ -131,6 +145,33 @@
       <ul id="expense-list" class="expense-list"></ul>
       <p id="empty" class="empty" data-i18n="empty" hidden>В этом месяце расходов пока нет.</p>
     </section>
+
+    <!--
+      📚 УРОК №22 — Разбивка по месяцам
+      Здесь скрипт рисует 12 столбиков, по одному на каждый месяц выбранного года.
+      Высота столбика — это сумма расходов месяца относительно самого дорогого месяца года.
+      Каждый столбик — настоящая кнопка (<button>), поэтому на него можно нажать мышью, пальцем или клавишей Tab + Enter.
+      Нажатие переключает основной экран на этот месяц.
+    -->
+    <section class="year">
+      <h3 id="year-title"></h3>
+      <div id="year-chart" class="year-chart"></div>
+      <p id="year-total" class="year-total"></p>
+    </section>
+
+    <!--
+      📚 УРОК №23 — Окно <dialog>
+      <dialog> — встроенное в браузер всплывающее окно: затемнение фона, закрытие по Esc
+      и фокус внутри окна работают без единой строчки нашего кода. Показываем его методом showModal(),
+      закрываем методом close(). Содержимое (картинку или PDF) добавляет скрипт.
+    -->
+    <dialog id="receipt-dialog" class="receipt-dialog">
+      <div id="receipt-content" class="receipt-content"></div>
+      <div class="receipt-actions">
+        <a id="receipt-tab" href="#" target="_blank" rel="noopener" data-i18n="receipt_open">Открыть в новой вкладке</a>
+        <button id="receipt-close" type="button" data-i18n="receipt_close">Закрыть</button>
+      </div>
+    </dialog>
   </main>
 
   <!--
@@ -139,7 +180,7 @@
     поэтому translations.js обязан стоять выше. Если поменять их местами, получим ошибку
     «TRANSLATIONS is not defined»: скрипт просит то, чего ещё нет.
   -->
-  <script src="translations.js?v=3"></script>
-  <script src="app.js?v=3"></script>
+  <script src="translations.js?v=4"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>

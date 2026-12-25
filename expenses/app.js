@@ -29,6 +29,9 @@
 */
 const STORAGE_KEY = "expenses-v1";   // имя «ячейки» в localStorage; v1 — версия формата данных
 const BUDGETS_KEY = "expenses-budgets-v1";   // бюджеты лежат в отдельной «ячейке»: { "2026-12": 500 }
+const MAX_RECEIPT_SIZE = 5 * 1024 * 1024;     // 5 мегабайт: 5 × 1024 КБ × 1024 байта
+const DB_NAME = "expenses-db";                // база IndexedDB, в ней живут файлы чеков
+const RECEIPTS_STORE = "receipts";            // «таблица» внутри базы
 const THEMES = ["light", "dark", "anime"];
 
 /*
@@ -83,6 +86,13 @@ const budgetPercentEl = document.getElementById("budget-percent");
 const budgetStatusEl = document.getElementById("budget-status");
 const budgetForm = document.getElementById("budget-form");
 const budgetInput = document.getElementById("budget-input");
+const yearTitleEl = document.getElementById("year-title");
+const yearChartEl = document.getElementById("year-chart");
+const yearTotalEl = document.getElementById("year-total");
+const formErrorEl = document.getElementById("form-error");
+const receiptDialog = document.getElementById("receipt-dialog");
+const receiptContent = document.getElementById("receipt-content");
+const receiptTab = document.getElementById("receipt-tab");
 
 
 /* ============================================================
@@ -151,6 +161,46 @@ function saveBudgets() {
 }
 
 let budgets = loadBudgets();
+
+/*
+  📚 УРОК №25 — IndexedDB: хранилище для файлов
+  localStorage хранит только короткие строки, и места в нём около 5 МБ на весь сайт. Фото чека весит
+  сотни килобайт, поэтому оно туда не годится. Для файлов в браузере есть IndexedDB: это настоящая
+  маленькая база данных, она умеет хранить файлы (Blob/File) целиком и вмещает сотни мегабайт.
+
+  Устроено это так: открываем базу (indexedDB.open), в ней есть «хранилище» receipts,
+  а в хранилище лежат пары «ключ → файл». Ключом служит id расхода, поэтому по расходу
+  всегда можно найти его чек. Сам расход (название, сумма) по-прежнему лежит в localStorage,
+  а в расходе есть лишь пометка receipt: { name, type }, что чек существует.
+
+  IndexedDB работает через события и не возвращает результат сразу. Чтобы пользоваться ей удобно,
+  каждую операцию оборачиваем в Promise («обещание дать результат позже»). Тогда её можно ждать словом await.
+  Слово async перед функцией разрешает использовать внутри await.
+*/
+function openReceiptsDb() {
+  return new Promise(function (resolve, reject) {
+    const request = indexedDB.open(DB_NAME, 1);
+    // onupgradeneeded срабатывает при первом открытии базы: тут создаём хранилище
+    request.onupgradeneeded = function () { request.result.createObjectStore(RECEIPTS_STORE); };
+    request.onsuccess = function () { resolve(request.result); };
+    request.onerror = function () { reject(request.error); };
+  });
+}
+
+// Общая часть всех операций: открыть базу, сделать действие в «транзакции», дождаться результата
+async function receiptsRequest(mode, action) {
+  const db = await openReceiptsDb();
+  return new Promise(function (resolve, reject) {
+    const transaction = db.transaction(RECEIPTS_STORE, mode);
+    const request = action(transaction.objectStore(RECEIPTS_STORE));
+    transaction.oncomplete = function () { db.close(); resolve(request.result); };
+    transaction.onerror = function () { db.close(); reject(transaction.error); };
+  });
+}
+
+function saveReceipt(id, file) { return receiptsRequest("readwrite", function (store) { return store.put(file, id); }); }
+function loadReceipt(id) { return receiptsRequest("readonly", function (store) { return store.get(id); }); }
+function removeReceipt(id) { return receiptsRequest("readwrite", function (store) { return store.delete(id); }); }
 
 /*
   Маленькие функции для настроек (язык, тема). Они такие же, как на главном сайте,
@@ -314,7 +364,51 @@ function render() {
 
   renderCategoryTotals(monthExpenses, total);
   renderBudget(total);
+  renderYear();
   renderList(monthExpenses);
+}
+
+/*
+  📚 УРОК №26 — Разбивка по месяцам года
+  Для каждого из 12 месяцев считаем сумму расходов: берём расходы, чья дата начинается с «ГГГГ-ММ»
+  (тот же приём, что в monthKey), и складываем. Дальше высота столбика = сумма / самый большой месяц × 100%.
+  Array.from({ length: 12 }, функция) — короткий способ получить массив из 12 элементов:
+  функция вызывается для каждого номера (0…11) и возвращает значение элемента.
+*/
+function renderYear() {
+  const totals = Array.from({ length: 12 }, function (_, month) {
+    const key = monthKey(viewYear, month);
+    return expenses
+      .filter(function (expense) { return expense.date.startsWith(key); })
+      .reduce(function (sum, expense) { return sum + expense.amount; }, 0);
+  });
+  const biggest = Math.max(...totals, 1);   // «, 1» защищает от деления на ноль, когда расходов нет совсем
+  const yearTotal = totals.reduce(function (sum, value) { return sum + value; }, 0);
+
+  yearTitleEl.textContent = fill("year_title", { year: viewYear });
+  yearTotalEl.textContent = fill("year_total", { amount: moneyFormat.format(yearTotal) });
+
+  yearChartEl.innerHTML = "";
+  totals.forEach(function (sum, month) {
+    const monthName = new Date(viewYear, month).toLocaleDateString(LOCALES[currentLang], { month: "long" });
+
+    const bar = document.createElement("button");
+    bar.type = "button";
+    bar.className = "year-bar" + (month === viewMonth ? " active" : "");
+    bar.title = `${monthName}: ${moneyFormat.format(sum)}`;   // подсказка при наведении
+    bar.setAttribute("aria-label", bar.title);
+    bar.innerHTML = `
+      <span class="year-track"><span class="year-fill" style="height: ${(sum / biggest) * 100}%"></span></span>
+      <span class="year-label"></span>`;
+    bar.querySelector(".year-label").textContent =
+      new Date(viewYear, month).toLocaleDateString(LOCALES[currentLang], { month: "short" }).replace(".", "");
+
+    bar.addEventListener("click", function () {
+      viewMonth = month;
+      render();
+    });
+    yearChartEl.append(bar);
+  });
 }
 
 /*
@@ -448,6 +542,16 @@ function renderList(monthExpenses) {
     li.querySelector(".expense-meta").textContent =
       `${t("cat_" + expense.category)} · ${formatDate(expense.date)}`;
 
+    // Если к расходу прикреплён чек, добавляем кнопку «Чек» перед кнопкой удаления
+    if (expense.receipt) {
+      const receiptButton = document.createElement("button");
+      receiptButton.type = "button";
+      receiptButton.className = "receipt-btn";
+      receiptButton.textContent = "📎 " + t("receipt_view");
+      receiptButton.addEventListener("click", function () { showReceipt(expense); });
+      li.querySelector(".delete").before(receiptButton);
+    }
+
     const deleteButton = li.querySelector(".delete");
     deleteButton.setAttribute("aria-label", t("delete"));
     // Функция-обработчик «запоминает» expense.id этой строки (это называется замыканием)
@@ -467,9 +571,66 @@ function renderList(monthExpenses) {
   filter тут работает как «оставь всех, кроме удаляемого».
 */
 function deleteExpense(id) {
+  const removed = expenses.find(function (expense) { return expense.id === id; });
   expenses = expenses.filter(function (expense) { return expense.id !== id; });
   saveExpenses();
   render();
+
+  // Чек удаляем вместе с расходом, иначе файл навсегда останется в базе «сиротой».
+  // catch нужен, чтобы сбой базы не ломал удаление: расход уже удалён, и это главное.
+  if (removed && removed.receipt) removeReceipt(id).catch(function () {});
+}
+
+/*
+  📚 УРОК №27 — Показ чека и URL.createObjectURL
+  Файл из базы — это Blob в памяти. Чтобы показать его в <img> или <iframe>, нужен адрес.
+  URL.createObjectURL(blob) создаёт временный адрес вида blob:http://…, который работает
+  только в этой вкладке. Он занимает память, пока мы его не освободим, поэтому при закрытии окна
+  вызываем URL.revokeObjectURL. Это как закрыть кран после того, как набрали воду.
+*/
+let receiptUrl = null;
+
+async function showReceipt(expense) {
+  try {
+    const file = await loadReceipt(expense.id);
+    if (!file) throw new Error("receipt not found");
+
+    receiptUrl = URL.createObjectURL(file);
+    receiptContent.innerHTML = "";
+
+    // Картинку показываем тегом <img>, PDF встраиваем в <iframe>
+    const viewer = document.createElement(file.type === "application/pdf" ? "iframe" : "img");
+    viewer.src = receiptUrl;
+    viewer.alt = expense.receipt.name;   // присвоение в свойство безопасно: имя файла остаётся текстом
+    receiptContent.append(viewer);
+
+    receiptTab.href = receiptUrl;
+    receiptDialog.showModal();
+  } catch (error) {
+    showFormError(t("receipt_error"));
+  }
+}
+
+receiptDialog.addEventListener("close", function () {
+  if (receiptUrl) URL.revokeObjectURL(receiptUrl);   // освобождаем память
+  receiptUrl = null;
+  receiptContent.innerHTML = "";
+});
+document.getElementById("receipt-close").addEventListener("click", function () { receiptDialog.close(); });
+
+function showFormError(message) {
+  formErrorEl.textContent = message;
+  formErrorEl.hidden = !message;   // пустое сообщение прячет блок
+}
+
+/*
+  Проверка файла: тип начинается с image/ или это PDF, а размер не больше лимита.
+  Возвращает текст ошибки или пустую строку, если всё в порядке.
+*/
+function validateReceipt(file) {
+  if (!file.type.startsWith("image/") && file.type !== "application/pdf") return t("receipt_bad_type");
+  if (file.size > MAX_RECEIPT_SIZE) return t("receipt_too_big");
+  return "";
 }
 
 /*
@@ -496,20 +657,50 @@ function toISODate(date) {
   FormData собирает значения полей по их атрибутам name (см. index.html, урок №5).
   Значения из формы приходят строками, поэтому сумму превращаем в число через Number().
 */
-form.addEventListener("submit", function (event) {
+/*
+  Обработчик стал async, потому что сохранение файла в IndexedDB занимает время, и мы его ждём (await).
+  Для необязательного поля с файлом FormData отдаёт объект File. Если файл не выбран, это «пустой»
+  File с размером 0 и пустым именем, поэтому наличие чека проверяем по file.size > 0.
+*/
+form.addEventListener("submit", async function (event) {
   event.preventDefault();
+  showFormError("");
 
   const data = new FormData(form);
   const amount = Number(data.get("amount"));
   if (!(amount > 0)) return;   // лишняя проверка: если сумма не число или не больше нуля, ничего не делаем
 
-  expenses.push({
-    id: crypto.randomUUID(),   // уникальный номер, по нему потом находим расход для удаления
+  const file = data.get("receipt");
+  const hasReceipt = file instanceof File && file.size > 0;
+  if (hasReceipt) {
+    const problem = validateReceipt(file);
+    if (problem) {       // неподходящий файл: сообщаем и ничего не сохраняем, форма остаётся заполненной
+      showFormError(problem);
+      return;
+    }
+  }
+
+  const id = crypto.randomUUID();   // уникальный номер, по нему потом находим расход (и его чек)
+  const expense = {
+    id: id,
     title: String(data.get("title")).trim(),   // trim убирает пробелы по краям
     amount: amount,
     category: String(data.get("category")),
     date: String(data.get("date"))
-  });
+  };
+
+  // Сначала пробуем сохранить файл. Если база недоступна, расход всё равно сохраняем, но без чека
+  let receiptFailed = false;
+  if (hasReceipt) {
+    try {
+      await saveReceipt(id, file);
+      expense.receipt = { name: file.name, type: file.type };
+    } catch (error) {
+      receiptFailed = true;
+    }
+  }
+
+  expenses.push(expense);
   saveExpenses();
 
   // Переключаемся на месяц добавленного расхода, чтобы человек сразу его увидел
@@ -520,6 +711,7 @@ form.addEventListener("submit", function (event) {
   form.reset();                           // очищаем поля
   dateInput.value = toISODate(new Date());   // reset стёр и дату, поэтому возвращаем сегодняшнюю
   render();
+  if (receiptFailed) showFormError(t("receipt_error"));
 });
 
 /*

@@ -228,6 +228,70 @@ button:hover { background: var(--accent-hover); }
   color: var(--text);
 }
 
+/* Поле выбора чека занимает всю ширину формы, как и кнопка */
+.file-field { grid-column: 1 / -1; display: grid; gap: 4px; font-size: .85rem; color: var(--muted); }
+.file-field input { font: inherit; color: var(--text); }
+.error { grid-column: 1 / -1; margin: 0; color: var(--over); font-size: .9rem; }
+
+/* Кнопка «чек» в строке расхода: контурная, чтобы не спорила с главными кнопками */
+.receipt-btn {
+  background: transparent;
+  color: var(--accent);
+  border: 1px solid var(--border);
+  padding: 4px 10px;
+  font-size: .85rem;
+}
+.receipt-btn:hover { background: var(--track); }
+
+/*
+  📚 УРОК №24 — Столбики года
+  Каждый столбик — кнопка-колонка (flex-direction: column). Верхняя часть .year-track растягивается
+  (flex: 1) и прижимает цветную заливку к низу (align-items: flex-end). Высоту заливки в процентах
+  задаёт JavaScript, а подпись месяца остаётся под столбиком. Выбранный месяц выделен полной яркостью.
+*/
+.year {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 16px;
+  margin-top: 16px;
+}
+.year h3 { margin: 0 0 12px; font-size: 1.05rem; }
+.year-chart { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; height: 150px; }
+.year-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: .7rem;
+  border-radius: 6px;
+}
+.year-bar:hover { background: transparent; color: var(--text); }
+.year-track { flex: 1; display: flex; align-items: flex-end; background: var(--track); border-radius: 4px; overflow: hidden; }
+.year-fill { width: 100%; background: var(--accent); opacity: .55; min-height: 0; }
+.year-bar:hover .year-fill { opacity: .8; }
+.year-bar.active { color: var(--text); font-weight: 700; }
+.year-bar.active .year-fill { opacity: 1; }
+.year-total { margin: 12px 0 0; font-weight: 600; }
+
+/* Окно с чеком */
+.receipt-dialog {
+  width: min(92vw, 560px);
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--text);
+}
+.receipt-dialog::backdrop { background: rgba(0, 0, 0, .55); }
+.receipt-content img { display: block; max-width: 100%; max-height: 70vh; margin: 0 auto; border-radius: 6px; }
+.receipt-content iframe { width: 100%; height: 65vh; border: 0; border-radius: 6px; background: #fff; }
+.receipt-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; }
+.receipt-actions a { color: var(--accent); }
+
 /* На узком телефоне диаграмма и список встают друг под другом */
 @media (max-width: 480px) {
   .chart-row, .budget-body { flex-direction: column; align-items: stretch; }

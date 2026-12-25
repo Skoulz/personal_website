@@ -44,7 +44,16 @@ const TRANSLATIONS = {
     budget_hint: "Пустое поле убирает бюджет.",
     budget_none: "Бюджет не задан. Введите сумму, чтобы следить за тратами.",
     budget_left: "Осталось {amount} из {budget}",
-    budget_over: "Превышение на {amount} (бюджет {budget})"
+    budget_over: "Превышение на {amount} (бюджет {budget})",
+    year_title: "Обзор года: {year}",
+    year_total: "Всего за год: {amount}",
+    receipt_label: "Чек (фото или PDF, до 5 МБ)",
+    receipt_view: "Чек",
+    receipt_open: "Открыть в новой вкладке",
+    receipt_close: "Закрыть",
+    receipt_bad_type: "Подойдёт только картинка или PDF.",
+    receipt_too_big: "Файл больше 5 МБ.",
+    receipt_error: "Расход сохранён, но чек сохранить не удалось."
   },
 
   en: {
@@ -75,7 +84,16 @@ const TRANSLATIONS = {
     budget_hint: "Leave the field empty to remove the budget.",
     budget_none: "No budget set. Enter an amount to keep an eye on your spending.",
     budget_left: "{amount} left of {budget}",
-    budget_over: "Over by {amount} (budget {budget})"
+    budget_over: "Over by {amount} (budget {budget})",
+    year_title: "Year overview: {year}",
+    year_total: "Total for the year: {amount}",
+    receipt_label: "Receipt (photo or PDF, up to 5 MB)",
+    receipt_view: "Receipt",
+    receipt_open: "Open in a new tab",
+    receipt_close: "Close",
+    receipt_bad_type: "Only an image or a PDF will do.",
+    receipt_too_big: "The file is larger than 5 MB.",
+    receipt_error: "The expense was saved, but the receipt could not be saved."
   },
 
   lv: {
@@ -106,7 +124,16 @@ const TRANSLATIONS = {
     budget_hint: "Atstājiet lauku tukšu, lai noņemtu budžetu.",
     budget_none: "Budžets nav iestatīts. Ievadiet summu, lai sekotu izdevumiem.",
     budget_left: "Atlicis {amount} no {budget}",
-    budget_over: "Pārsniegts par {amount} (budžets {budget})"
+    budget_over: "Pārsniegts par {amount} (budžets {budget})",
+    year_title: "Gada pārskats: {year}",
+    year_total: "Kopā gadā: {amount}",
+    receipt_label: "Čeks (foto vai PDF, līdz 5 MB)",
+    receipt_view: "Čeks",
+    receipt_open: "Atvērt jaunā cilnē",
+    receipt_close: "Aizvērt",
+    receipt_bad_type: "Der tikai attēls vai PDF.",
+    receipt_too_big: "Fails ir lielāks par 5 MB.",
+    receipt_error: "Izdevums saglabāts, bet čeku saglabāt neizdevās."
   }
 };
 
