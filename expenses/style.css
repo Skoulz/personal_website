@@ -21,6 +21,16 @@
   --danger-text: #b91c1c;   /* цвет крестика при наведении */
   --radius: 10px;           /* скругление углов */
   --shadow: none;           /* тень карточек */
+  --warn: #e08a00;          /* бюджет почти потрачен (от 80%) */
+  --over: #d6336c;          /* бюджет превышен */
+
+  /* Цвета категорий для круговой диаграммы. Средней яркости, поэтому читаются на всех трёх темах */
+  --c-food: #e8833a;
+  --c-transport: #3b82c4;
+  --c-home: #8a63c9;
+  --c-fun: #e0529c;
+  --c-health: #2fa36b;
+  --c-other: #8a94a0;
 }
 
 /*
@@ -45,6 +55,8 @@
   --track: #3d4046;
   --danger-bg: #4a2326;
   --danger-text: #ff9a9a;
+  --warn: #ffb703;
+  --over: #ff7a95;
   color-scheme: dark;
 }
 
@@ -63,6 +75,7 @@
   --danger-text: #c2256f;
   --radius: 18px;
   --shadow: 4px 4px 0 #ffb3d9;   /* «мультяшная» тень без размытия */
+  --over: #d62828;               /* розовый тут уже акцент, поэтому «превышение» делаем красным */
 }
 /* Украшение только для аниме-темы: символ после заголовка */
 :root[data-theme="anime"] h1::after { content: " ✧"; color: var(--accent); }
@@ -152,17 +165,74 @@ button:hover { background: var(--accent-hover); }
 .summary-total .amount { font-size: 1.8rem; font-weight: 700; }
 .label { color: var(--muted); }
 
-.category-totals { list-style: none; padding: 0; margin: 12px 0 0; }
-.category-totals li { margin-bottom: 8px; }
-.category-row { display: flex; justify-content: space-between; font-size: .9rem; }
-
 /*
-  📚 УРОК №11 — Полоска-диаграмма
-  Внешний блок .bar — серая «дорожка», внутренний span — цветная заливка.
-  Ширину заливки в процентах задаёт JavaScript (style="width: 40%"), а всё остальное оформляет CSS.
+  📚 УРОК №16 — Круг из stroke-dasharray
+  Круговая диаграмма — это обычные <circle> без заливки (fill: none) с толстой обводкой (stroke).
+  Обводку можно сделать пунктиром: stroke-dasharray: «длина штриха» «длина пропуска».
+  Если длина штриха — это доля длины всей окружности, получится дуга нужного размера.
+  stroke-dashoffset сдвигает начало дуги, так мы ставим дуги одну за другой.
+  Сама математика в app.js (функция drawCircle), а здесь только размеры и цвета.
 */
-.bar { height: 6px; background: var(--track); border-radius: 3px; margin-top: 4px; }
-.bar > span { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+.chart-row { display: flex; align-items: center; gap: 20px; margin-top: 16px; }
+.donut { width: 130px; height: 130px; flex: none; }
+.donut circle { fill: none; }
+
+.category-totals { list-style: none; padding: 0; margin: 0; flex: 1; min-width: 0; }
+.category-totals li {
+  display: grid;
+  grid-template-columns: 12px 1fr auto auto;   /* точка, название, сумма, процент */
+  align-items: center;
+  gap: 8px;
+  font-size: .9rem;
+  margin-bottom: 6px;
+}
+.dot { width: 12px; height: 12px; border-radius: 50%; }
+.percent { color: var(--muted); min-width: 3ch; text-align: right; }
+
+/* Блок бюджета: кольцо слева, текст и форма справа */
+.budget {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 16px;
+  margin-bottom: 16px;
+}
+.budget h3 { margin: 0 0 12px; font-size: 1.05rem; }
+.budget-body { display: flex; align-items: center; gap: 20px; }
+.budget-info { flex: 1; min-width: 0; }
+.budget-status { margin: 0 0 10px; font-weight: 600; }
+.budget-status.over { color: var(--over); }
+.hint { margin: 6px 0 0; font-size: .8rem; color: var(--muted); }
+
+/* position: relative у обёртки позволяет поставить процент ровно по центру кольца (absolute + inset) */
+.ring-wrap { position: relative; width: 130px; height: 130px; flex: none; }
+.ring-label {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.budget-form { display: flex; gap: 8px; }
+.budget-form input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--field-bg);
+  color: var(--text);
+}
+
+/* На узком телефоне диаграмма и список встают друг под другом */
+@media (max-width: 480px) {
+  .chart-row, .budget-body { flex-direction: column; align-items: stretch; }
+  .donut, .ring-wrap { align-self: center; }
+}
 
 /*
   📚 УРОК №12 — Сетка формы (grid)

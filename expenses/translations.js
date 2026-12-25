@@ -37,7 +37,14 @@ const TRANSLATIONS = {
     cat_home: "Жильё",
     cat_fun: "Развлечения",
     cat_health: "Здоровье",
-    cat_other: "Другое"
+    cat_other: "Другое",
+    budget_title: "Бюджет на месяц",
+    budget_ph: "Бюджет, €",
+    budget_save: "Сохранить",
+    budget_hint: "Пустое поле убирает бюджет.",
+    budget_none: "Бюджет не задан. Введите сумму, чтобы следить за тратами.",
+    budget_left: "Осталось {amount} из {budget}",
+    budget_over: "Превышение на {amount} (бюджет {budget})"
   },
 
   en: {
@@ -61,7 +68,14 @@ const TRANSLATIONS = {
     cat_home: "Housing",
     cat_fun: "Entertainment",
     cat_health: "Health",
-    cat_other: "Other"
+    cat_other: "Other",
+    budget_title: "Monthly budget",
+    budget_ph: "Budget, €",
+    budget_save: "Save",
+    budget_hint: "Leave the field empty to remove the budget.",
+    budget_none: "No budget set. Enter an amount to keep an eye on your spending.",
+    budget_left: "{amount} left of {budget}",
+    budget_over: "Over by {amount} (budget {budget})"
   },
 
   lv: {
@@ -85,7 +99,14 @@ const TRANSLATIONS = {
     cat_home: "Mājoklis",
     cat_fun: "Izklaide",
     cat_health: "Veselība",
-    cat_other: "Cits"
+    cat_other: "Cits",
+    budget_title: "Mēneša budžets",
+    budget_ph: "Budžets, €",
+    budget_save: "Saglabāt",
+    budget_hint: "Atstājiet lauku tukšu, lai noņemtu budžetu.",
+    budget_none: "Budžets nav iestatīts. Ievadiet summu, lai sekotu izdevumiem.",
+    budget_left: "Atlicis {amount} no {budget}",
+    budget_over: "Pārsniegts par {amount} (budžets {budget})"
   }
 };
 

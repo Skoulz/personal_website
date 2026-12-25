@@ -28,6 +28,7 @@
   Выбирайте const по умолчанию и меняйте на let, только если без этого не обойтись.
 */
 const STORAGE_KEY = "expenses-v1";   // имя «ячейки» в localStorage; v1 — версия формата данных
+const BUDGETS_KEY = "expenses-budgets-v1";   // бюджеты лежат в отдельной «ячейке»: { "2026-12": 500 }
 const THEMES = ["light", "dark", "anime"];
 
 /*
@@ -76,6 +77,12 @@ const categorySelect = document.getElementById("category");
 const dateInput = document.getElementById("date");
 const langSelect = document.getElementById("lang-select");
 const themeSelect = document.getElementById("theme-select");
+const donutEl = document.getElementById("donut");
+const budgetRingEl = document.getElementById("budget-ring");
+const budgetPercentEl = document.getElementById("budget-percent");
+const budgetStatusEl = document.getElementById("budget-status");
+const budgetForm = document.getElementById("budget-form");
+const budgetInput = document.getElementById("budget-input");
 
 
 /* ============================================================
@@ -125,6 +132,27 @@ function normalizeCategory(value) {
 let expenses = loadExpenses();
 
 /*
+  📚 УРОК №17 — Бюджеты: объект как словарь
+  Бюджет у каждого месяца свой, поэтому хранить его удобно в объекте, где ключ — это месяц
+  (тот самый "2026-12" из функции monthKey), а значение — сумма. Достать бюджет месяца: budgets["2026-12"].
+  Если для месяца бюджет не задан, там будет undefined, и по этому признаку мы понимаем «бюджета нет».
+  Удалить запись из объекта можно оператором delete.
+*/
+function loadBudgets() {
+  try {
+    return JSON.parse(localStorage.getItem(BUDGETS_KEY)) ?? {};
+  } catch (error) {
+    return {};
+  }
+}
+
+function saveBudgets() {
+  localStorage.setItem(BUDGETS_KEY, JSON.stringify(budgets));
+}
+
+let budgets = loadBudgets();
+
+/*
   Маленькие функции для настроек (язык, тема). Они такие же, как на главном сайте,
   поэтому выбор языка и темы там и тут общий: ключи "lang" и "theme" одинаковые.
 */
@@ -149,6 +177,19 @@ function loadSetting(key, fallback) {
 */
 function t(key) {
   return TRANSLATIONS[currentLang][key];
+}
+
+/*
+  Перевод с «дырками»: в тексте словаря стоят метки {amount} и {budget}, а мы подставляем вместо них
+  настоящие суммы. Так порядок слов в каждом языке остаётся свободным: в одном языке сумма может
+  стоять в начале фразы, в другом в конце.
+*/
+function fill(key, values) {
+  let text = t(key);
+  for (const [name, value] of Object.entries(values)) {
+    text = text.replace("{" + name + "}", value);
+  }
+  return text;
 }
 
 /*
@@ -272,7 +313,49 @@ function render() {
   totalEl.textContent = moneyFormat.format(total);
 
   renderCategoryTotals(monthExpenses, total);
+  renderBudget(total);
   renderList(monthExpenses);
+}
+
+/*
+  📚 УРОК №18 — Рисуем круг: доли окружности
+  Длина окружности равна 2 × π × радиус. Если доля категории 25% (fraction = 0.25),
+  то её дуга занимает 0.25 длины окружности. Дуги идут одна за другой: начало следующей
+  равно началу предыдущей плюс её размер.
+
+  Функция drawCircle одна на оба круга: и на диаграмму категорий (много дуг),
+  и на кольцо бюджета (одна дуга). Это пример хорошей привычки: если код нужен
+  в двух местах, выносим его в одну функцию вместо копирования.
+
+  SVG-элементы создаются через createElementNS, а не createElement. Это «обычный» createElement
+  для особого пространства имён SVG; с обычным браузер не поймёт, что <circle> — это фигура.
+*/
+const CIRCLE_RADIUS = 38;
+const CIRCLE_LENGTH = 2 * Math.PI * CIRCLE_RADIUS;
+
+function makeArc(start, fraction, color) {
+  const arc = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+  arc.setAttribute("cx", "50");
+  arc.setAttribute("cy", "50");
+  arc.setAttribute("r", String(CIRCLE_RADIUS));
+  arc.setAttribute("stroke-width", "14");
+  arc.setAttribute("stroke-dasharray", `${fraction * CIRCLE_LENGTH} ${CIRCLE_LENGTH}`);   // штрих нужной длины
+  arc.setAttribute("stroke-dashoffset", String(-start * CIRCLE_LENGTH));                 // сдвиг к месту начала дуги
+  arc.setAttribute("transform", "rotate(-90 50 50)");   // по умолчанию SVG начинает справа, поворот ставит старт наверх
+  arc.style.stroke = color;
+  return arc;
+}
+
+// parts — список дуг вида [{ fraction: 0.25, color: "var(--c-food)" }, …]
+function drawCircle(svg, parts) {
+  svg.innerHTML = "";
+  svg.append(makeArc(0, 1, "var(--track)"));   // серая «дорожка» под дугами, видна, когда данных нет
+
+  let start = 0;
+  for (const part of parts) {
+    svg.append(makeArc(start, part.fraction, part.color));
+    start += part.fraction;
+  }
 }
 
 function renderCategoryTotals(monthExpenses, total) {
@@ -282,19 +365,59 @@ function renderCategoryTotals(monthExpenses, total) {
     byCategory[expense.category] = (byCategory[expense.category] ?? 0) + expense.amount;
   }
 
-  categoryTotalsEl.innerHTML = "";   // очищаем список перед отрисовкой, иначе строки будут дублироваться
-
   // Object.entries превращает объект в список пар [ключ, значение], а sort ставит самые большие траты наверх
   const sorted = Object.entries(byCategory).sort(function (a, b) { return b[1] - a[1]; });
 
+  // Круговая диаграмма: у каждой категории своя дуга и свой цвет (переменные --c-food и так далее)
+  drawCircle(donutEl, sorted.map(function ([category, sum]) {
+    return { fraction: sum / total, color: `var(--c-${category})` };
+  }));
+
+  // Список-легенда рядом с кругом: цветная точка, название, сумма, процент
+  categoryTotalsEl.innerHTML = "";   // очищаем список перед отрисовкой, иначе строки будут дублироваться
   for (const [category, sum] of sorted) {
     const li = document.createElement("li");
-    const percent = total > 0 ? (sum / total) * 100 : 0;   // доля категории в общей сумме
     li.innerHTML = `
-      <div class="category-row"><span></span><span>${moneyFormat.format(sum)}</span></div>
-      <div class="bar"><span style="width: ${percent}%"></span></div>`;
-    li.querySelector(".category-row span").textContent = t("cat_" + category);
+      <span class="dot"></span>
+      <span class="name"></span>
+      <span>${moneyFormat.format(sum)}</span>
+      <span class="percent">${Math.round((sum / total) * 100)}%</span>`;
+    li.querySelector(".dot").style.background = `var(--c-${category})`;
+    li.querySelector(".name").textContent = t("cat_" + category);
     categoryTotalsEl.append(li);
+  }
+}
+
+/*
+  📚 УРОК №19 — Кольцо бюджета
+  Доля потраченного = траты / бюджет. Кольцо заполняется по этой доле, но не больше целого круга
+  (Math.min), иначе дуга «зациклилась» бы. Цвет подсказывает состояние без чтения цифр:
+  обычный до 80%, жёлтый от 80% и красный, если бюджет превышен.
+  Если бюджета у месяца нет (undefined), рисуем пустое кольцо и подсказку.
+*/
+function renderBudget(total) {
+  const budget = budgets[monthKey(viewYear, viewMonth)];
+  budgetInput.value = budget ?? "";   // показываем в поле текущий бюджет месяца (или пусто)
+  budgetStatusEl.classList.remove("over");
+
+  if (!budget) {
+    drawCircle(budgetRingEl, []);
+    budgetPercentEl.textContent = "–";
+    budgetStatusEl.textContent = t("budget_none");
+    return;
+  }
+
+  const ratio = total / budget;
+  const color = ratio > 1 ? "var(--over)" : ratio >= 0.8 ? "var(--warn)" : "var(--accent)";
+  drawCircle(budgetRingEl, [{ fraction: Math.min(ratio, 1), color: color }]);
+  budgetPercentEl.textContent = Math.round(ratio * 100) + "%";
+
+  const values = { amount: moneyFormat.format(Math.abs(budget - total)), budget: moneyFormat.format(budget) };
+  if (total > budget) {
+    budgetStatusEl.textContent = fill("budget_over", values);
+    budgetStatusEl.classList.add("over");
+  } else {
+    budgetStatusEl.textContent = fill("budget_left", values);
   }
 }
 
@@ -396,6 +519,24 @@ form.addEventListener("submit", function (event) {
 
   form.reset();                           // очищаем поля
   dateInput.value = toISODate(new Date());   // reset стёр и дату, поэтому возвращаем сегодняшнюю
+  render();
+});
+
+/*
+  Сохранение бюджета. Сумма больше нуля записывается для ТЕКУЩЕГО месяца, пустое поле
+  (Number("") равно 0) или ноль удаляют запись. Остальные месяцы мы не трогаем.
+*/
+budgetForm.addEventListener("submit", function (event) {
+  event.preventDefault();
+  const value = Number(budgetInput.value);
+  const key = monthKey(viewYear, viewMonth);
+
+  if (value > 0) {
+    budgets[key] = value;
+  } else {
+    delete budgets[key];
+  }
+  saveBudgets();
   render();
 });
 

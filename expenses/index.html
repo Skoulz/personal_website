@@ -70,7 +70,37 @@
         <span class="label" data-i18n="total">Всего за месяц</span>
         <span id="total" class="amount">0,00 €</span>
       </div>
-      <ul id="category-totals" class="category-totals"></ul>
+
+      <!--
+        📚 УРОК №15 — SVG: рисуем круги кодом
+        SVG — это картинка, описанная тегами, поэтому она чёткая на любом экране и красится CSS-переменными.
+        viewBox="0 0 100 100" задаёт собственную систему координат 100 на 100, а реальный размер
+        определяет CSS. Круги внутрь <svg> добавляет скрипт (функция drawCircle в app.js).
+        aria-hidden="true" прячет рисунок от экранных читалок: те же данные есть текстом в списке рядом.
+      -->
+      <div class="chart-row">
+        <svg id="donut" class="donut" viewBox="0 0 100 100" aria-hidden="true"></svg>
+        <ul id="category-totals" class="category-totals"></ul>
+      </div>
+    </section>
+
+    <section class="budget">
+      <h3 data-i18n="budget_title">Бюджет на месяц</h3>
+      <div class="budget-body">
+        <div class="ring-wrap">
+          <svg id="budget-ring" class="donut" viewBox="0 0 100 100" aria-hidden="true"></svg>
+          <span id="budget-percent" class="ring-label"></span>
+        </div>
+        <div class="budget-info">
+          <p id="budget-status" class="budget-status"></p>
+          <form id="budget-form" class="budget-form">
+            <input id="budget-input" name="budget" type="number" min="0" step="0.01"
+                   data-i18n-placeholder="budget_ph" data-i18n-label="budget_ph" placeholder="Бюджет, €">
+            <button type="submit" data-i18n="budget_save">Сохранить</button>
+          </form>
+          <p class="hint" data-i18n="budget_hint">Пустое поле убирает бюджет.</p>
+        </div>
+      </div>
     </section>
 
     <!--
